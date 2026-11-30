@@ -472,6 +472,9 @@ void main() {
           {'label': '開く', 'url': 'ftp://example.com/'},
           // スキームは https で、authority だけが無い
           {'label': '開く', 'url': 'https:news'},
+          // Uri.tryParse が null を返す (URL として読めない)
+          {'label': '開く', 'url': 'http://['},
+          {'label': '開く', 'url': 'https://example.com:abc/'},
           {'label': '開く'},
           {'label': '開く', 'url': 1},
           {'label': '', 'url': 'https://example.com/news'},
