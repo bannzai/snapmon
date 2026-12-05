@@ -40,7 +40,7 @@ jobs:
     - run: mkdir -p tmp
     # tee で繋ぐとツールの失敗が exit 0 に隠れるため、ファイルに書いてから表示する
     - run: dart run tool/simulate_battles.dart --seeds "$SEEDS" --damage-percents "$DAMAGE_PERCENTS" --hit-points-percents "$HIT_POINTS_PERCENTS" > tmp/battle-simulation.md
-      # pull_request では inputs が無く空の値になり、ツールは空の値を省略として扱う
+      # 入力を空のまま dispatch すると空の値になり、ツールは空の値を省略として扱う
       env:
         SEEDS: ${{ inputs.seeds }}
         DAMAGE_PERCENTS: ${{ inputs.damage_percents }}
