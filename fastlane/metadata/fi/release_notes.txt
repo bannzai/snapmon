@@ -1,2 +1,1 @@
-Voit nyt otella reaaliajassa muita kouluttajia vastaan
-Ilmoita hirviöstä tai estä kouluttaja ottelunäkymästä
+Sovelluksen nimi on nyt snapmon

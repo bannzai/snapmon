@@ -115,7 +115,7 @@ void main() {
         expectOnlyArtImage(tester: tester, artImage: artImage);
         expect(find.textContaining(sourcePhotoReference), findsNothing);
         expectNoGeneratedByAiText();
-        expect(find.text('SnapMonster'), findsOneWidget);
+        expect(find.text('snapmon'), findsOneWidget);
       });
 
       testWidgets('バトルの結果のカード (${format.name})', (tester) async {
@@ -139,12 +139,12 @@ void main() {
         expect(find.textContaining(sourcePhotoReference), findsNothing);
         expectNoGeneratedByAiText();
         expect(find.text('Lv. 7 → 8'), findsOneWidget);
-        expect(find.text('SnapMonster'), findsOneWidget);
+        expect(find.text('snapmon'), findsOneWidget);
       });
     }
   });
 
-  group('カードに紹介ページの URL を、独自ドメインのスキームを省いた表記で 1 つ描く', () {
+  group('カードに紹介ページの URL を、スキームを省いた表記で 1 つ描く', () {
     for (final format in ShareCardFormat.values) {
       testWidgets('図鑑のカード (${format.name})', (tester) async {
         await pumpCard(
@@ -157,7 +157,7 @@ void main() {
           ),
           format: format,
         );
-        expect(find.text('snapmonster.app/'), findsOneWidget);
+        expect(find.text('bannzai.github.io/snapmon/'), findsOneWidget);
       });
 
       testWidgets('バトルの結果のカード (${format.name})', (tester) async {
@@ -176,7 +176,7 @@ void main() {
           ),
           format: format,
         );
-        expect(find.text('snapmonster.app/'), findsOneWidget);
+        expect(find.text('bannzai.github.io/snapmon/'), findsOneWidget);
       });
     }
   });

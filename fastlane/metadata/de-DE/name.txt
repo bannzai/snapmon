@@ -1,1 +1,1 @@
-SnapMonster: Photo Battle
+snapmon: Photo Battle

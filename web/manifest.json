@@ -1,6 +1,6 @@
 {
-    "name": "SnapMonster",
-    "short_name": "SnapMonster",
+    "name": "snapmon",
+    "short_name": "snapmon",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#15121C",
