@@ -38,11 +38,7 @@ void main() {
         accountDeletionUri,
         specifiedCommercialTransactionsUri,
       ]) {
-        expect(
-          publicPageSource(uri).file.existsSync(),
-          isTrue,
-          reason: '$uri',
-        );
+        expect(publicPageSource(uri).file.existsSync(), isTrue, reason: '$uri');
       }
     },
   );
@@ -67,7 +63,7 @@ void main() {
     expect(
       File('docs/${termsUri.pathSegments.last}.md').readAsStringSync(),
       contains(
-        '[特定商取引法に基づく表記](${specifiedCommercialTransactionsUri.pathSegments.single})',
+        '[特定商取引法に基づく表記](${specifiedCommercialTransactionsUri.pathSegments.last})',
       ),
     );
   });
