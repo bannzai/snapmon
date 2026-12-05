@@ -150,8 +150,8 @@ test('App Store と Google Play の説明文の中の URL は、紹介ページ�
   }
 });
 
-test('古い公開 URL (bannzai.github.io) がページに無い', () => {
-  assert.ok(!landingPageHTML.includes('bannzai.github.io'));
+test('使うのをやめた名前と独自ドメイン (snapmonster) がページに無い', () => {
+  assert.ok(!landingPageHTML.toLowerCase().includes('snapmonster'));
 });
 
 test('https で始まるリンクは Web 版だけ', () => {
