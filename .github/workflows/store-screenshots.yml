@@ -6,19 +6,11 @@ name: store-screenshots
 # スクリーンショットのモンスターの絵はリポジトリの store_screenshots/fixtures/cutouts/ を使う (出典は同ディレクトリの LICENSES.md)。
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 on:
-  # 画面・文言・素材を変えた PR でも撮り直し、fastlane/screenshots/ が実際の画面と食い違ったことに気づけるようにする
-  pull_request:
-    paths:
-      - lib/**
-      - assets/**
-      - pubspec.yaml
-      - l10n.yaml
-      - store_screenshots/**
-      - .github/workflows/store-screenshots.yml
+  # PR ごとには動かさない (ゲームの部分の PR は CI の完了を待たずにマージする。castle#4122・snapmon#451)。gh workflow run store-screenshots.yml --ref <ブランチ> で手で起動する
   workflow_dispatch:
 
 # job が GITHUB_TOKEN を使うのは checkout だけのため、読み取り専用に絞る

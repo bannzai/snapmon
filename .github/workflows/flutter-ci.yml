@@ -2,15 +2,16 @@ name: flutter-ci
 
 # 手で起動した run は group を分ける (main で手で起動した時に、同じ ref の group に入って main への push の CI を取り消さないため)
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'dispatch-' || '' }}${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'dispatch-' || '' }}${{ github.ref }}
   cancel-in-progress: true
 
 on:
   push:
     branches:
       - main
-  pull_request:
-  # build-web-debug (開発者メニューの入った debug の Web ビルドの成果物) を作る時だけ手で起動する
+  # ゲームの部分 (アプリのコード・素材・文書) の PR は CI の完了を待たずに動作確認とレビューだけでマージするため、pull_request では動かさない
+  # (bannzai の決定。castle#4122・snapmon#451)。PR のブランチを検証する時と、build-web-debug (開発者メニューの入った debug の Web ビルドの
+  # 成果物) を作る時は手で起動する (gh workflow run flutter-ci.yml --ref <ブランチ>)
   workflow_dispatch:
 
 # job が GITHUB_TOKEN を使うのは checkout だけのため、読み取り専用に絞る
@@ -157,6 +158,6 @@ jobs:
       env:
         REVENUECAT_PUBLIC_API_KEY_ANDROID: ${{ vars.REVENUECAT_PUBLIC_API_KEY_ANDROID }}
 
-  # iOS のビルド (build-ios) は PR の CI では行わない。macOS ランナーの同時実行数の上限をアカウント内の他のリポジトリと
+  # iOS のビルド (build-ios) は flutter-ci では行わない。macOS ランナーの同時実行数の上限をアカウント内の他のリポジトリと
   # 共有していて、何時間も QUEUED のまま進まずマージを止めたため (2026-10-30 の bannzai の判断。CLAUDE.md「ビルド・テスト・検証方法」)。
   # iOS のビルドは simtunnel (simulator-session.yml) での動作確認とリリースの作業で確かめる
