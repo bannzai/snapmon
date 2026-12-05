@@ -1,2 +1,1 @@
-Teraz môžeš bojovať naživo s ostatnými trénermi
-Na obrazovke súboja môžeš nahlásiť príšeru alebo zablokovať trénera
+Aplikácia sa odteraz volá snapmon

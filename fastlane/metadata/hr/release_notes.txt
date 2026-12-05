@@ -1,2 +1,1 @@
-Sada se možeš uživo boriti protiv drugih trenera
-Na zaslonu borbe možeš prijaviti čudovište ili blokirati trenera
+Aplikacija se sada zove snapmon
