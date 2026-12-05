@@ -9,8 +9,9 @@ on:
   push:
     branches:
       - main
-  pull_request:
-  # build-web-debug (開発者メニューの入った debug の Web ビルドの成果物) を作る時だけ手で起動する
+  # ゲームの部分 (アプリのコード・素材・文書) の PR は CI の完了を待たずに動作確認とレビューだけでマージするため、pull_request では動かさない
+  # (bannzai の決定。castle#4122・snapmon#451)。PR のブランチを検証する時と、build-web-debug (開発者メニューの入った debug の Web ビルドの
+  # 成果物) を作る時は手で起動する (gh workflow run flutter-ci.yml --ref <ブランチ>)
   workflow_dispatch:
 
 # job が GITHUB_TOKEN を使うのは checkout だけのため、読み取り専用に絞る

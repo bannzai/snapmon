@@ -8,7 +8,18 @@ on:
   push:
     branches:
       - main
+  # バックエンド (Functions・Security Rules・Firebase の設定) を変えた PR でだけ動かす。ゲームの部分だけを変えた PR は CI の完了を待たずに
+  # マージする (castle#4122・snapmon#451)。対象は CI が検査する functions/ と、Emulator が読む firebase.json・firebase/ の Rules と、
+  # Functions の単体テストがアプリのテストと共有する test/fixtures/ の JSON
   pull_request:
+    paths:
+      - functions/**
+      - firebase/**
+      - firebase.json
+      - .firebaserc
+      - test/fixtures/move_expression_cases.json
+      - test/fixtures/equipped_move_cases.json
+      - .github/workflows/firebase-ci.yml
 
 # job が GITHUB_TOKEN を使うのは checkout だけのため、読み取り専用に絞る
 permissions:

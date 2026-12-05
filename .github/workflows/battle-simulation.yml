@@ -9,15 +9,8 @@ concurrency:
   cancel-in-progress: true
 
 on:
-  # バトルの計算・見本のモンスター・シミュレーションを変えた PR では既定の条件で実行し、勝率の変化を PR の run で読めるようにする
-  # (workflow_dispatch だけの workflow は main に入るまで dispatch できないため、PR からも動かす)
-  pull_request:
-    paths:
-      - lib/domain/battle/**
-      - lib/domain/monster/**
-      - assets/samples/sample_monsters.json
-      - tool/simulate_battles.dart
-      - .github/workflows/battle-simulation.yml
+  # PR ごとには動かさない (ゲームの部分の PR は CI の完了を待たずにマージする。castle#4122・snapmon#451)。バトルの計算・見本のモンスター・
+  # シミュレーションを変えた時は、gh workflow run battle-simulation.yml --ref <ブランチ> で手で起動して勝率の変化を読む。
   # 入力の既定値は tool/simulate_battles.dart の定数が持つ。空のまま dispatch するとその値で実行する
   workflow_dispatch:
     inputs:

@@ -10,11 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 on:
-  pull_request:
-    paths:
-      - scripts/move_effects/**
-      - assets/master/master.json
-      - .github/workflows/move-effect-sprite-sheets.yml
+  # PR ごとには動かさない (ゲームの部分の PR は CI の完了を待たずにマージする。castle#4122・snapmon#451)。gh workflow run move-effect-sprite-sheets.yml --ref <ブランチ> で手で起動する
   workflow_dispatch:
 
 # job が GITHUB_TOKEN を使うのは checkout だけのため、読み取り専用に絞る
