@@ -7,11 +7,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 const docsDirectoryURL = new URL('../../docs/', import.meta.url);
 const landingPageHTML = readFileSync(new URL('index.html', docsDirectoryURL), 'utf8');
 
-// 紹介ページを公開している URL。GitHub Pages の独自ドメイン (docs/CNAME) と同じ
-const LANDING_PAGE_URL = 'https://snapmonster.app/';
-// 「今すぐ遊ぶ」の宛先 (Web 版)。Firebase Hosting の snapmon-prod に向けた独自ドメインで、2026-11-18T06:12Z に curl で 200 を確かめた
-// (issue #362 の「200 を返すなら play.snapmonster.app」)
-const WEB_APP_URL = 'https://play.snapmonster.app/';
+// 紹介ページを公開している URL。独自ドメインを付けない GitHub Pages が docs/ を配信する URL (https://<owner>.github.io/<リポジトリ名>/)
+const LANDING_PAGE_URL = 'https://bannzai.github.io/snapmon/';
+// 「今すぐ遊ぶ」の宛先 (Web 版)。Firebase Hosting の snapmon-prod の既定の URL
+const WEB_APP_URL = 'https://snapmon-prod.web.app/';
 
 /** landingPageHTML の中の、tagName の開始タグの文字列をすべて返す。 */
 function openingTags({ tagName }) {
@@ -43,8 +42,8 @@ const appStoreLocales = readdirSync(new URL('../../fastlane/metadata/', import.m
 /** landingPageHTML の中の、すべての a 要素の href の値。 */
 const linkHrefs = openingTags({ tagName: 'a' }).map((tag) => attributeValue({ tag, attributeName: 'href' }));
 
-test('docs/CNAME の独自ドメインと紹介ページの canonical が同じ', () => {
-  assert.equal(`https://${readFileSync(new URL('CNAME', docsDirectoryURL), 'utf8').trim()}/`, LANDING_PAGE_URL);
+test('docs/ に独自ドメインの設定 (CNAME) が無く、紹介ページの canonical が公開している URL と同じ', () => {
+  assert.equal(existsSync(new URL('CNAME', docsDirectoryURL)), false);
   assert.ok(landingPageHTML.includes(`<link rel="canonical" href="${LANDING_PAGE_URL}">`));
 });
 

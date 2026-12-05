@@ -4,7 +4,7 @@ permalink: /AccountDeletion
 
 # アカウントの削除について
 
-アプリ「SnapMonster」（デベロッパー: bannzai）のアカウント削除手順と、削除されるデータについて説明します。
+アプリ「snapmon」（デベロッパー: bannzai）のアカウント削除手順と、削除されるデータについて説明します。
 
 ## アプリからアカウントを削除する手順
 
@@ -17,7 +17,7 @@ permalink: /AccountDeletion
 
 「データを引き継ぐ」から Apple ID と連携しているアカウントを iPhone・iPad のアプリで削除する場合は、Apple ID との連携を取り消すため、削除の途中で Apple のサインインを求められます。画面の案内に従ってサインインすると、そのまま削除が進みます。[^reauth]
 
-Apple ID と連携しているアカウントを Android のアプリか Web 版で削除する場合は、Apple のサインインは求められず、Apple ID の側の記録（「Apple でサインイン」を使っているアプリの一覧の SnapMonster）は残ります。この記録は、iPhone の「設定」→ 自分の名前 →「Apple でサインイン」、または account.apple.com の「サインインとセキュリティ」→「Apple でサインイン」から削除できます。[^applemanage]
+Apple ID と連携しているアカウントを Android のアプリか Web 版で削除する場合は、Apple のサインインは求められず、Apple ID の側の記録（「Apple でサインイン」を使っているアプリの一覧の snapmon）は残ります。この記録は、iPhone の「設定」→ 自分の名前 →「Apple でサインイン」、または account.apple.com の「サインインとセキュリティ」→「Apple でサインイン」から削除できます。[^applemanage]
 
 モンスターを生成している途中は削除できません。生成が終わってから、もう一度削除操作を行ってください。削除の途中で通信に失敗した場合は画面にその内容が表示されるので、もう一度削除操作を行ってください。
 

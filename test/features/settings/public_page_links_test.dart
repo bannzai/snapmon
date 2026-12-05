@@ -5,15 +5,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:snapmon/features/settings/settings_screen.dart';
 
 void main() {
-  // GitHub Pages が docs/ を公開する独自ドメイン。GitHub Pages は docs/CNAME の中身のドメインで配信する
-  final publicPageHost = File('docs/CNAME').readAsStringSync().trim();
+  // GitHub Pages が docs/ を公開する URL。独自ドメインを付けない (docs/CNAME が無い) リポジトリは、
+  // https://<owner>.github.io/<リポジトリ名>/ で配信される (https://github.com/bannzai/snapmon/issues/449 )
+  final publicPageRoot = Uri.parse('https://bannzai.github.io/snapmon/');
 
-  test('紹介ページの URL は、docs/ を公開する独自ドメインの直下を指す', () {
-    expect(landingPageUri, Uri.parse('https://$publicPageHost/'));
+  /// 公開ページの URL [uri] を配信する、docs/ の中の Markdown のファイルと、その permalink。
+  /// [uri] が [publicPageRoot] の下に無い時は throw する。
+  ({File file, String permalink}) publicPageSource(Uri uri) {
+    if (uri.scheme != publicPageRoot.scheme ||
+        uri.host != publicPageRoot.host ||
+        !uri.path.startsWith(publicPageRoot.path)) {
+      throw StateError('$uri が $publicPageRoot の下に無い');
+    }
+    final pagePath = uri.path.substring(publicPageRoot.path.length);
+    return (file: File('docs/$pagePath.md'), permalink: '/$pagePath');
+  }
+
+  test('docs/ に独自ドメインの設定 (CNAME) を置かない', () {
+    expect(File('docs/CNAME').existsSync(), isFalse);
+  });
+
+  test('紹介ページの URL は、GitHub Pages が docs/ を公開する URL の直下を指す', () {
+    expect(landingPageUri, publicPageRoot);
   });
 
   test(
-    '利用規約・プライバシーポリシー・アカウントの削除の案内・特定商取引法に基づく表記の URL は、独自ドメインの、docs/ にファイルがあるパスを指す',
+    '利用規約・プライバシーポリシー・アカウントの削除の案内・特定商取引法に基づく表記の URL は、docs/ にファイルがあるパスを指す',
     () {
       for (final uri in [
         termsUri,
@@ -21,23 +38,26 @@ void main() {
         accountDeletionUri,
         specifiedCommercialTransactionsUri,
       ]) {
-        expect(uri.scheme, 'https', reason: '$uri');
-        expect(uri.host, publicPageHost, reason: '$uri');
-        expect(File('docs${uri.path}.md').existsSync(), isTrue, reason: '$uri');
+        expect(
+          publicPageSource(uri).file.existsSync(),
+          isTrue,
+          reason: '$uri',
+        );
       }
     },
   );
 
-  test('各ページのファイルは、アプリが開く URL のパスで公開する (permalink がパスと同じ)', () {
+  test('各ページのファイルは、アプリが開く URL のパスで公開する (permalink が公開の URL からの相対のパスと同じ)', () {
     for (final uri in [
       termsUri,
       privacyPolicyUri,
       accountDeletionUri,
       specifiedCommercialTransactionsUri,
     ]) {
+      final source = publicPageSource(uri);
       expect(
-        File('docs${uri.path}.md').readAsStringSync(),
-        startsWith('---\npermalink: ${uri.path}\n---\n'),
+        source.file.readAsStringSync(),
+        startsWith('---\npermalink: ${source.permalink}\n---\n'),
         reason: '$uri',
       );
     }
@@ -45,7 +65,7 @@ void main() {
 
   test('利用規約は、Web 版の販売条件を定める特定商取引法に基づく表記へリンクする', () {
     expect(
-      File('docs${termsUri.path}.md').readAsStringSync(),
+      File('docs/${termsUri.pathSegments.last}.md').readAsStringSync(),
       contains(
         '[特定商取引法に基づく表記](${specifiedCommercialTransactionsUri.pathSegments.single})',
       ),
@@ -54,7 +74,7 @@ void main() {
 
   test('特定商取引法に基づく表記は、請求があれば販売事業者の氏名・住所・電話番号を開示することと請求先を書く', () {
     final page = File(
-      'docs${specifiedCommercialTransactionsUri.path}.md',
+      'docs/${specifiedCommercialTransactionsUri.pathSegments.last}.md',
     ).readAsStringSync();
     expect(page, contains('ご請求をいただいた場合に、遅滞なく電子メールで開示します'));
     expect(page, contains(contactUri.path));
