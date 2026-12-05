@@ -6,7 +6,7 @@ name: move-effect-sprite-sheets
 # 成果物をダウンロードし、確認用の contact.png で人形が写っていないかを目で確かめてから、シートをリポジトリに入れる。
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 on:

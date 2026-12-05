@@ -5,7 +5,7 @@ name: battle-simulation
 # CPU のダメージ・最大 HP の割合を決め直す時にここで実行して結果を読む (issue #267)。
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 on:
