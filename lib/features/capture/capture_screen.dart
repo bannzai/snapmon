@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -557,16 +558,31 @@ class _Viewfinder extends StatelessWidget {
             children: [
               if (openedCameraController != null)
                 // 枠いっぱいに映像を広げ、はみ出た分は切る (撮れる範囲は映像の全体)。
-                // aspectRatio はセンサーの向き (横長) の幅 / 高さで、縦持ちの映像は高さ / 幅がこの値になる
+                // aspectRatio はセンサーの向き (横長) の幅 / 高さで、縦持ちの映像は高さ / 幅がこの値になる。
+                // 小さな箱を変形 (FittedBox) で拡大せず、枠を覆う大きさで置く。Web の映像 (camera_web の
+                // platform view の中の display: inline の video) は、拡大の変形を受けると行の配置のずれも
+                // 拡大されて枠の外に出たため (#453)
                 Positioned.fill(
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: 1,
-                      height: openedCameraController.value.aspectRatio,
-                      child: CameraPreview(openedCameraController),
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final previewWidth = math.max(
+                        constraints.maxWidth,
+                        constraints.maxHeight /
+                            openedCameraController.value.aspectRatio,
+                      );
+                      final previewHeight =
+                          previewWidth *
+                          openedCameraController.value.aspectRatio;
+                      return ClipRect(
+                        child: OverflowBox(
+                          minWidth: previewWidth,
+                          maxWidth: previewWidth,
+                          minHeight: previewHeight,
+                          maxHeight: previewHeight,
+                          child: CameraPreview(openedCameraController),
+                        ),
+                      );
+                    },
                   ),
                 ),
               if (_isCameraAccessDenied(error: error))
