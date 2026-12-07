@@ -269,6 +269,38 @@ void main() {
     expect(loggedCameraPermissionSteps(), ['requested', 'granted']);
   });
 
+  // Web の映像 (camera_web の platform view の video) は拡大の変形で枠に合わせると枠の外に出たため (#453)、
+  // 映像は変形で拡大せず、枠を覆う大きさで置く
+  testWidgets('開いたカメラの映像は、変形で拡大せずに枠を覆う大きさで置く', (tester) async {
+    await pumpCaptureScreen(
+      tester: tester,
+      startsCameraOnOpen: true,
+      listCameras: () async => const [_backCamera],
+    );
+
+    final preview = find.byKey(const Key('fake-camera-preview'));
+    final viewfinder = find
+        .ancestor(of: preview, matching: find.byType(ClipRRect))
+        .first;
+    final previewSize = tester.getSize(preview);
+    final finderSize = tester.getSize(viewfinder);
+    expect(previewSize.width, greaterThanOrEqualTo(finderSize.width));
+    expect(previewSize.height, greaterThanOrEqualTo(finderSize.height));
+    // 覆うのに要る最小の大きさで、縦か横のどちらかは枠とぴったり合う
+    expect(
+      previewSize.width == finderSize.width ||
+          previewSize.height == finderSize.height,
+      isTrue,
+    );
+    // 撮れる範囲 (縦持ちで高さ / 幅が 1920 / 1080) の形を保つ
+    expect(
+      previewSize.height / previewSize.width,
+      moreOrLessEquals(1920 / 1080),
+    );
+    // 映像は枠の真ん中に置く
+    expect(tester.getCenter(preview), tester.getCenter(viewfinder));
+  });
+
   testWidgets('開いていない時に撮るボタンを押すと、撮らずにカメラを求める', (tester) async {
     await pumpCaptureScreen(
       tester: tester,
