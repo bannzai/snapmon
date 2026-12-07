@@ -1,2 +1,1 @@
-Możesz teraz walczyć na żywo z innymi trenerami
-Na ekranie walki możesz zgłosić potwora lub zablokować trenera
+Aplikacja nazywa się teraz snapmon

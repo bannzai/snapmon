@@ -1,2 +1,1 @@
-Vous pouvez maintenant affronter d'autres dresseurs en direct
-À partir de l'écran de combat, signalez un monstre ou bloquez un dresseur
+L'app s'appelle maintenant snapmon

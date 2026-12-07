@@ -4,7 +4,7 @@ permalink: /SpecifiedCommercialTransactions
 
 # 特定商取引法に基づく表記
 
-「SnapMonster」の Web 版（ https://play.snapmonster.app/ ）で、提供者が直接販売する商品についての表記です。iOS と Android のアプリで販売する商品は、各ストア（App Store または Google Play）のアプリ内課金で販売し、この表記の対象ではありません。
+「snapmon」の Web 版（ https://snapmon-prod.web.app/ ）で、提供者が直接販売する商品についての表記です。iOS と Android のアプリで販売する商品は、各ストア（App Store または Google Play）のアプリ内課金で販売し、この表記の対象ではありません。
 
 ## 販売事業者
 

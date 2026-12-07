@@ -1,2 +1,1 @@
-Mostantól élőben harcolhatsz más edzők ellen
-A harc képernyőjén jelentheted a szörnyet vagy letilthatod az edzőt
+Az alkalmazás neve mostantól snapmon

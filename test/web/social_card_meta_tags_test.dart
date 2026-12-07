@@ -28,7 +28,7 @@ void main() {
     );
   });
 
-  // Web 版の URL (https://play.snapmonster.app/) を X などに貼った投稿にカードが出るかは、配信する HTML の <head> のタグで決まる。
+  // Web 版の URL (https://snapmon-prod.web.app/) を X などに貼った投稿にカードが出るかは、配信する HTML の <head> のタグで決まる。
   // Flutter の描画は JavaScript が動いてから始まるため、JavaScript を動かさないクローラーが読めるよう web/index.html に直に書く。
   group('web/index.html の SNS のカードのタグ', () {
     test('LP と同じ種類のタグを、Web 版の URL と LP と同じ文・画像で持つ', () {
@@ -37,11 +37,11 @@ void main() {
       );
 
       // 形の確認: LP のタグを読めていなければ、下の比較は空どうしで通ってしまう
-      expect(landingPageTags['og:title'], startsWith('SnapMonster'));
+      expect(landingPageTags['og:title'], startsWith('snapmon'));
       expect(landingPageTags['og:description'], isNotEmpty);
       expect(
         socialCardMetaTags(html: File('web/index.html').readAsStringSync()),
-        {...landingPageTags, 'og:url': 'https://play.snapmonster.app/'},
+        {...landingPageTags, 'og:url': 'https://snapmon-prod.web.app/'},
       );
     });
 
@@ -51,12 +51,15 @@ void main() {
       );
 
       expect(webTags['og:type'], 'website');
-      expect(webTags['og:site_name'], 'SnapMonster');
+      expect(webTags['og:site_name'], 'snapmon');
       expect(webTags['og:locale'], 'ja_JP');
       expect(webTags['twitter:card'], 'summary_large_image');
       // 画像は LP が配信しているものを絶対 URL で指す (web/ に複製すると、絵柄を変える時に 2 か所を直すことになるため)
-      expect(webTags['og:image'], 'https://snapmonster.app/og.png');
-      expect(webTags['twitter:image'], 'https://snapmonster.app/og.png');
+      expect(webTags['og:image'], 'https://bannzai.github.io/snapmon/og.png');
+      expect(
+        webTags['twitter:image'],
+        'https://bannzai.github.io/snapmon/og.png',
+      );
       expect(webTags['og:image:width'], '1200');
       expect(webTags['og:image:height'], '630');
       expect(webTags['twitter:title'], webTags['og:title']);
@@ -67,7 +70,7 @@ void main() {
       final webIndexHTML = File('web/index.html').readAsStringSync();
 
       expect(webIndexHTML, contains('<base href="\$FLUTTER_BASE_HREF">'));
-      expect(webIndexHTML, contains('<title>SnapMonster</title>'));
+      expect(webIndexHTML, contains('<title>snapmon</title>'));
       expect(
         webIndexHTML,
         contains(
