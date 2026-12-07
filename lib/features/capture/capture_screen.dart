@@ -520,6 +520,24 @@ const double _minimumViewfinderHeight = 200;
 
 /// ファインダー。カメラの映像の上に枠と案内を重ねる。カメラを求める前は「カメラを使う」を、
 /// 権限が無い時は設定を開く・もう一度試す導線を、それ以外で使えない時は映像の代わりにその理由を出す。
+/// ファインダーの枠 [frameSize] を覆う最小の映像の大きさを返す (はみ出た分は枠で切る。撮れる範囲は映像の全体)。
+///
+/// [cameraAspectRatio] は CameraController の幅 / 高さ。iOS・Android はセンサーの向き (横長) の値で、
+/// 縦持ちの画面の映像は高さ / 幅がこの値になる。Web (camera_web) は video の幅 / 高さそのもので、
+/// 映像は回さずに出るため、[isWeb] の時は幅 / 高さがこの値になる。
+Size viewfinderPreviewSize({
+  required Size frameSize,
+  required double cameraAspectRatio,
+  required bool isWeb,
+}) {
+  final heightPerWidth = isWeb ? 1 / cameraAspectRatio : cameraAspectRatio;
+  final previewWidth = math.max(
+    frameSize.width,
+    frameSize.height / heightPerWidth,
+  );
+  return Size(previewWidth, previewWidth * heightPerWidth);
+}
+
 class _Viewfinder extends StatelessWidget {
   const _Viewfinder({
     required this.cameraController,
@@ -558,27 +576,24 @@ class _Viewfinder extends StatelessWidget {
             children: [
               if (openedCameraController != null)
                 // 枠いっぱいに映像を広げ、はみ出た分は切る (撮れる範囲は映像の全体)。
-                // aspectRatio はセンサーの向き (横長) の幅 / 高さで、縦持ちの映像は高さ / 幅がこの値になる。
                 // 小さな箱を変形 (FittedBox) で拡大せず、枠を覆う大きさで置く。Web の映像 (camera_web の
                 // platform view の中の display: inline の video) は、幅 1 の箱を拡大した時は枠の外に出て、
                 // 枠を覆う大きさで置いた時は枠に収まったため (#453 の Chrome での実測)
                 Positioned.fill(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final previewWidth = math.max(
-                        constraints.maxWidth,
-                        constraints.maxHeight /
+                      final previewSize = viewfinderPreviewSize(
+                        frameSize: constraints.biggest,
+                        cameraAspectRatio:
                             openedCameraController.value.aspectRatio,
+                        isWeb: kIsWeb,
                       );
-                      final previewHeight =
-                          previewWidth *
-                          openedCameraController.value.aspectRatio;
                       return ClipRect(
                         child: OverflowBox(
-                          minWidth: previewWidth,
-                          maxWidth: previewWidth,
-                          minHeight: previewHeight,
-                          maxHeight: previewHeight,
+                          minWidth: previewSize.width,
+                          maxWidth: previewSize.width,
+                          minHeight: previewSize.height,
+                          maxHeight: previewSize.height,
                           child: CameraPreview(openedCameraController),
                         ),
                       );

@@ -301,6 +301,71 @@ void main() {
     expect(tester.getCenter(preview), tester.getCenter(viewfinder));
   });
 
+  group('viewfinderPreviewSize', () {
+    // 1920 x 1080 のカメラ。iOS・Android はセンサーの向き (横長) の幅 / 高さ、Web は video の幅 / 高さ
+    const landscapeCameraAspectRatio = 1920 / 1080;
+
+    test('iOS・Android の横長の枠は、幅を合わせて縦長の映像の上下を切る', () {
+      final size = viewfinderPreviewSize(
+        frameSize: const Size(568, 363),
+        cameraAspectRatio: landscapeCameraAspectRatio,
+        isWeb: false,
+      );
+      expect(size.width, 568);
+      expect(size.height, moreOrLessEquals(1009.7777777777777));
+    });
+
+    test('iOS・Android の映像より細長い枠は、高さを合わせて映像の左右を切る', () {
+      final size = viewfinderPreviewSize(
+        frameSize: const Size(100, 400),
+        cameraAspectRatio: landscapeCameraAspectRatio,
+        isWeb: false,
+      );
+      expect(size.width, moreOrLessEquals(225));
+      expect(size.height, 400);
+    });
+
+    test('Web の横長の映像を映像より細長い枠に出す時は、高さを合わせて横長のまま左右を切る', () {
+      final size = viewfinderPreviewSize(
+        frameSize: const Size(568, 363),
+        cameraAspectRatio: landscapeCameraAspectRatio,
+        isWeb: true,
+      );
+      expect(size.width, moreOrLessEquals(645.3333333333334));
+      expect(size.height, 363);
+    });
+
+    test('Web の横長の映像を映像より横長の枠に出す時は、幅を合わせて上下を切る', () {
+      final size = viewfinderPreviewSize(
+        frameSize: const Size(800, 300),
+        cameraAspectRatio: landscapeCameraAspectRatio,
+        isWeb: true,
+      );
+      expect(size.width, 800);
+      expect(size.height, moreOrLessEquals(450));
+    });
+
+    test('Web の縦長の映像 (スマートフォンのブラウザ) は、縦長のまま枠を覆う', () {
+      final size = viewfinderPreviewSize(
+        frameSize: const Size(568, 363),
+        cameraAspectRatio: 1080 / 1920,
+        isWeb: true,
+      );
+      expect(size.width, 568);
+      expect(size.height, moreOrLessEquals(1009.7777777777777));
+    });
+
+    test('枠と映像の形が同じ時は、枠と同じ大きさにする', () {
+      final size = viewfinderPreviewSize(
+        frameSize: const Size(1920, 1080),
+        cameraAspectRatio: landscapeCameraAspectRatio,
+        isWeb: true,
+      );
+      expect(size.width, moreOrLessEquals(1920));
+      expect(size.height, moreOrLessEquals(1080));
+    });
+  });
+
   testWidgets('開いていない時に撮るボタンを押すと、撮らずにカメラを求める', (tester) async {
     await pumpCaptureScreen(
       tester: tester,
