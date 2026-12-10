@@ -5,7 +5,12 @@ name: simulator-session
 run-name: "session=${{ inputs.session }} device=${{ inputs.device }}"
 
 on:
-  workflow_dispatch: # fork PR に Secrets を渡さないため workflow_dispatch のみ
+  # main の push では build job だけが動き、ビルドの中間成果物を Actions cache に保存する。
+  # セッションの run がそれを復元して差分だけをビルドする (保存はデフォルトブランチの run でだけ行われる。
+  # 方式は bannzai/simtunnel の PROJECT.md「アプリのビルドキャッシュ」)
+  push:
+    branches: [main]
+  workflow_dispatch: # fork PR に Secrets を渡さないため pull_request では動かさない
     # session / device / duration_minutes は local/simtunnel の up が常に送るため宣言必須
     # （未定義の input を送ると dispatch が拒否される）
     inputs:
@@ -40,6 +45,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: ビルドキャッシュを復元
+        id: build-cache
+        uses: bannzai/simtunnel/actions/build-cache-restore@e2bcf5492bde278d0def4c5fe317802b74e7ba1d # main 2026-12-09
+        with:
+          path: |
+            build/ios
+            .dart_tool
+            ~/Library/Developer/Xcode/DerivedData
+          key-prefix: snapmon-flutter-ios-simulator-debug
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version-file: pubspec.yaml
@@ -53,6 +67,15 @@ jobs:
       - run: flutter build ios --simulator --debug --dart-define=REVENUECAT_PUBLIC_API_KEY_IOS="$REVENUECAT_PUBLIC_API_KEY_IOS"
         env:
           REVENUECAT_PUBLIC_API_KEY_IOS: ${{ vars.REVENUECAT_PUBLIC_API_KEY_IOS }}
+      - name: ビルドキャッシュを保存
+        uses: bannzai/simtunnel/actions/build-cache-save@e2bcf5492bde278d0def4c5fe317802b74e7ba1d # main 2026-12-09
+        with:
+          path: |
+            build/ios
+            .dart_tool
+            ~/Library/Developer/Xcode/DerivedData
+          key: ${{ steps.build-cache.outputs.key }}
+          cache-hit: ${{ steps.build-cache.outputs.cache-hit }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: simulator-app
@@ -60,6 +83,7 @@ jobs:
 
   session:
     needs: build
+    if: github.event_name == 'workflow_dispatch' # main の push の run ではセッションを張らない
     # id-token: write が必要なのは reusable workflow を呼ぶこの job だけのため、job 単位で最小権限にする
     permissions:
       id-token: write # Tailscale の OIDC (workload identity federation) 認証に必要
