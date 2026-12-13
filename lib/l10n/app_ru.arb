@@ -116,6 +116,7 @@
   "generationWaitingMessage": "Определение элемента монстра занимает чуть больше времени\nКогда он появится, то попадёт в энциклопедию",
   "generationCloseConfirmationTitle": "Создаётся монстр",
   "generationCloseConfirmationMessage": "Монстр продолжит создаваться, даже если ты закроешь экран\nКогда он родится, то появится в твоей энциклопедии",
+  "generationCloseConfirmationWait": "Подождать",
   "generationCheckAgain": "Проверить ещё раз",
   "generationSeeLater": "Посмотреть позже",
   "generationNotBornTitle": "Монстр не родился",

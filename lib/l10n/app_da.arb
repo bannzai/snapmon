@@ -116,6 +116,7 @@
   "generationWaitingMessage": "Det tager lidt tid at finde monstrets element\nNår det er født, kommer det i din dex",
   "generationCloseConfirmationTitle": "Et monster er ved at blive skabt",
   "generationCloseConfirmationMessage": "Monsteret bliver ved med at blive skabt, selvom du lukker skærmen\nNår det er født, dukker det op i din dex",
+  "generationCloseConfirmationWait": "Vent",
   "generationCheckAgain": "Tjek igen",
   "generationSeeLater": "Se senere",
   "generationNotBornTitle": "Monsteret blev ikke født",

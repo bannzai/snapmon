@@ -116,6 +116,7 @@
   "generationWaitingMessage": "تحديد عنصر الوحش يستغرق وقتًا أطول\nعندما يظهر، سيُضاف إلى الموسوعة",
   "generationCloseConfirmationTitle": "جارٍ صنع وحش",
   "generationCloseConfirmationMessage": "سيستمر صنع الوحش حتى لو أغلقت الشاشة\nوعندما يولد، سيظهر في الموسوعة",
+  "generationCloseConfirmationWait": "انتظر",
   "generationCheckAgain": "تحقّق مرة أخرى",
   "generationSeeLater": "شاهد لاحقًا",
   "generationNotBornTitle": "لم يولد الوحش",

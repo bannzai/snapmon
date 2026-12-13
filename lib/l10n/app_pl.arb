@@ -116,6 +116,7 @@
   "generationWaitingMessage": "Ustalenie typu potwora trwa trochę dłużej\nGdy się narodzi, trafi do encyklopedii",
   "generationCloseConfirmationTitle": "Powstaje potwór",
   "generationCloseConfirmationMessage": "Potwór będzie powstawać dalej, nawet gdy zamkniesz ekran\nGdy się narodzi, trafi do twojej encyklopedii",
+  "generationCloseConfirmationWait": "Poczekaj",
   "generationCheckAgain": "Sprawdź ponownie",
   "generationSeeLater": "Zobacz później",
   "generationNotBornTitle": "Potwór się nie narodził",

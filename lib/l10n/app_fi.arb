@@ -116,6 +116,7 @@
   "generationWaitingMessage": "Hirviön elementin määritys vie vielä hetken\nKun se syntyy, se lisätään kokoelmaan",
   "generationCloseConfirmationTitle": "Hirviötä luodaan",
   "generationCloseConfirmationMessage": "Hirviön luominen jatkuu, vaikka suljet näytön\nKun se syntyy, se ilmestyy kokoelmaasi",
+  "generationCloseConfirmationWait": "Odota",
   "generationCheckAgain": "Tarkista uudelleen",
   "generationSeeLater": "Katso myöhemmin",
   "generationNotBornTitle": "Hirviö ei syntynyt",

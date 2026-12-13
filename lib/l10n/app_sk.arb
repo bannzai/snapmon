@@ -116,6 +116,7 @@
   "generationWaitingMessage": "Určenie elementu príšery trvá o čosi dlhšie\nKeď sa narodí, pribudne do encyklopédie",
   "generationCloseConfirmationTitle": "Vzniká príšera",
   "generationCloseConfirmationMessage": "Príšerka sa bude tvoriť ďalej, aj keď zatvoríš obrazovku\nKeď sa narodí, objaví sa v encyklopédii",
+  "generationCloseConfirmationWait": "Počkaj",
   "generationCheckAgain": "Skontroluj znova",
   "generationSeeLater": "Pozrieť neskôr",
   "generationNotBornTitle": "Príšera sa nenarodila",

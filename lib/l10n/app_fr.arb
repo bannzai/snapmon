@@ -116,6 +116,7 @@
   "generationWaitingMessage": "Ton monstre met du temps à trouver son élément\nUne fois né, il rejoindra ton dex",
   "generationCloseConfirmationTitle": "Un monstre est en cours de création",
   "generationCloseConfirmationMessage": "Le monstre continuera de se créer même si tu fermes cet écran\nUne fois né, il apparaîtra dans ton dex",
+  "generationCloseConfirmationWait": "Attendre",
   "generationCheckAgain": "Vérifier à nouveau",
   "generationSeeLater": "Voir plus tard",
   "generationNotBornTitle": "Il n’est pas né",
