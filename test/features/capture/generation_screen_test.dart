@@ -1172,7 +1172,7 @@ void main() {
     /// 閉じてよいかの確認が出ていることを確かめる。
     void expectCloseConfirmation() {
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('モンスターを作っています'), findsOneWidget);
+      expect(find.text('モンスターを作成中'), findsOneWidget);
       expect(find.text('閉じても作り続けて\n生まれたら図鑑に入ります'), findsOneWidget);
     }
 
@@ -1301,7 +1301,7 @@ void main() {
 
       reply.complete(savedM1Result(personDetected: true));
       await pumpTransition(tester: tester);
-      expect(find.text('モンスターを作っています'), findsNothing);
+      expect(find.text('モンスターを作成中'), findsNothing);
       expect(find.text('人が写っています'), findsOneWidget);
       await tester.tap(find.byKey(const Key('person-notice-close')));
       await tester.pumpAndSettle();

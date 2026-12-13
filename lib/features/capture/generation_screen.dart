@@ -775,6 +775,10 @@ class _GenerationScreenState extends State<GenerationScreen> {
                   ),
                   FilledButton(
                     key: const Key('close-confirmation-wait'),
+                    // テーマの幅いっぱいの最小の幅を外し、「閉じる」の隣に並べる
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(96, 48),
+                    ),
                     onPressed: () => Navigator.of(context).pop(false),
                     child: Text(context.l10n.generationCloseConfirmationWait),
                   ),
