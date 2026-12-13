@@ -72,6 +72,7 @@ final Uint8List testSquareMaskBytes = Uint8List.fromList([7, 8, 9]);
 /// crop のマスクは [createSquareMask] の結果 (省くと [testSquareMaskBytes])、プレビューは写真をそのまま返す。
 /// 写真を整えるのは [preparePhoto] の結果を返す (省くと、受け取った写真をそのまま返す)。
 /// uploadPhoto は [uploadError] があればそれを投げる (ログインしていない時の lib/firebase/monster_generation.dart と同じ)。
+/// 投げない時は、[photoUpload] が完了してから送り終える (省くとすぐに送り終える)。
 /// requestGeneration・fetchGeneration は [requestGeneration]・[fetchGeneration] の結果を返す。
 MonsterGenerator fakeMonsterGenerator({
   required RecordedGenerationCalls calls,
@@ -81,6 +82,7 @@ MonsterGenerator fakeMonsterGenerator({
   requestGeneration,
   required Future<GenerationResult> Function({required String requestID})
   fetchGeneration,
+  Future<void>? photoUpload,
   Future<Uint8List> Function({required Uint8List sourceBytes})? preparePhoto,
   Future<Uint8List?> Function({required Uint8List photo})? createSubjectMask,
   Future<Uint8List> Function({
@@ -118,6 +120,7 @@ MonsterGenerator fakeMonsterGenerator({
       if (uploadError != null) {
         throw uploadError;
       }
+      await photoUpload;
       calls.uploadedRequestIDs.add(requestID);
     },
     uploadMask: ({required requestID, required mask}) async =>

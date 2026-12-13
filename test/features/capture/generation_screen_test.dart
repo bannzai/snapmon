@@ -896,6 +896,9 @@ void main() {
     expect(calls.fetchedRequestIDs, hasLength(1));
 
     await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('close-confirmation-close')));
     await tester.pumpAndSettle();
     expect(find.text('開く'), findsOneWidget);
     await tester.pump(const Duration(seconds: 40));
@@ -1118,6 +1121,433 @@ void main() {
     await tester.pumpAndSettle();
     expect(closedActions, [ResultScreenAction.openDex]);
     expect(dexStore.isInParty(monsterID: 'm1'), isTrue);
+  });
+
+  group('モンスターを作っている途中で閉じる (issue #458)', () {
+    /// [reply] が完了するまで結果を返さない生成。
+    MonsterGenerator generatorWaitingForReply({
+      required Completer<GenerationResult> reply,
+    }) => fakeMonsterGenerator(
+      calls: calls,
+      albumPhoto: null,
+      uploadError: null,
+      requestGeneration: ({required requestID}) => reply.future,
+      fetchGeneration: unexpectedFetch,
+    );
+
+    /// サーバーが m1 を保存して図鑑に届けた後の結果。
+    GenerationResult savedM1Result({required bool personDetected}) {
+      dexStore.applyServerSnapshot(
+        monsters: [generatedWaxMonster(monsterID: 'm1')],
+        partyMonsterIDs: null,
+        definitions: definitionsWithWax(base: sampleData.definitions),
+      );
+      return GenerationResult(
+        requestID: 'request-1',
+        status: GenerationStatus.saved,
+        monsterID: 'm1',
+        rejectionReason: null,
+        personDetected: personDetected,
+      );
+    }
+
+    /// 画面の切り替えとダイアログの演出が終わるまで進める (待つ表示の進捗は止まらないため、時間を指定して進める)。
+    Future<void> pumpTransition({required WidgetTester tester}) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    /// 左上の「閉じる」を押す。
+    Future<void> tapClose({required WidgetTester tester}) async {
+      await tester.tap(find.byIcon(Icons.close));
+      await pumpTransition(tester: tester);
+    }
+
+    /// Android の戻る操作をする。
+    Future<void> pressAndroidBack({required WidgetTester tester}) async {
+      await tester.binding.handlePopRoute();
+      await pumpTransition(tester: tester);
+    }
+
+    /// 閉じてよいかの確認が出ていることを確かめる。
+    void expectCloseConfirmation() {
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('モンスターを作っています'), findsOneWidget);
+      expect(find.text('閉じても作り続けて\n生まれたら図鑑に入ります'), findsOneWidget);
+    }
+
+    /// 左上の「閉じる」を押すと、確認を出さずに前の画面へ戻ることを確かめる。
+    Future<void> expectClosesWithoutConfirmation({
+      required WidgetTester tester,
+      required List<ResultScreenAction?> closedActions,
+    }) async {
+      await tapClose(tester: tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(GenerationScreen), findsNothing);
+      expect(closedActions, [null]);
+    }
+
+    for (final (operationName, operate) in [
+      ('左上の「閉じる」', tapClose),
+      ('Android の戻る操作', pressAndroidBack),
+    ]) {
+      testWidgets('$operationName で確認を出し、「待つ」を選ぶと残って、生まれたら生まれた画面を開く', (
+        tester,
+      ) async {
+        final reply = Completer<GenerationResult>();
+        final closedActions = await pumpGenerationScreen(
+          tester: tester,
+          startsFirstBattle: false,
+          settlesAfterOpening: false,
+          generator: generatorWaitingForReply(reply: reply),
+        );
+        await operate(tester: tester);
+        expectCloseConfirmation();
+
+        await tester.tap(find.byKey(const Key('close-confirmation-wait')));
+        await pumpTransition(tester: tester);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(GenerationScreen), findsOneWidget);
+        expect(closedActions, isEmpty);
+
+        reply.complete(savedM1Result(personDetected: false));
+        await tester.pumpAndSettle();
+        expect(find.text('あたらしい なかま'), findsOneWidget);
+      });
+
+      testWidgets('$operationName で確認を出し、「閉じる」を選ぶと前の画面に戻る', (tester) async {
+        final closedActions = await pumpGenerationScreen(
+          tester: tester,
+          startsFirstBattle: false,
+          settlesAfterOpening: false,
+          generator: generatorWaitingForReply(
+            reply: Completer<GenerationResult>(),
+          ),
+        );
+        await operate(tester: tester);
+        expectCloseConfirmation();
+
+        await tester.tap(find.byKey(const Key('close-confirmation-close')));
+        await tester.pumpAndSettle();
+        expect(find.byType(GenerationScreen), findsNothing);
+        expect(find.text('開く'), findsOneWidget);
+        expect(closedActions, [null]);
+      });
+    }
+
+    testWidgets('確認の外を押した時と、確認を戻る操作で閉じた時は、待つ方として画面に残る', (tester) async {
+      final closedActions = await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: generatorWaitingForReply(
+          reply: Completer<GenerationResult>(),
+        ),
+      );
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+      await tester.tapAt(const Offset(195, 20));
+      await pumpTransition(tester: tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(GenerationScreen), findsOneWidget);
+
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+      await pressAndroidBack(tester: tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(GenerationScreen), findsOneWidget);
+      expect(closedActions, isEmpty);
+    });
+
+    testWidgets('写真を送っている間に閉じても、送り終えたら生成をサーバーに頼む', (tester) async {
+      final photoUpload = Completer<void>();
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          photoUpload: photoUpload.future,
+          requestGeneration: pendingGeneration,
+          fetchGeneration: unexpectedFetch,
+        ),
+      );
+      expect(calls.uploadedRequestIDs, isEmpty);
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+      await tester.tap(find.byKey(const Key('close-confirmation-close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GenerationScreen), findsNothing);
+      expect(calls.requestedRequestIDs, isEmpty);
+
+      photoUpload.complete();
+      await tester.pumpAndSettle();
+      expect(calls.requestedRequestIDs, ['request-1']);
+    });
+
+    testWidgets('確認を出している間に生まれたら、確認を閉じて、人が写っている注意と生まれた画面に進む', (tester) async {
+      final reply = Completer<GenerationResult>();
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: generatorWaitingForReply(reply: reply),
+      );
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+
+      reply.complete(savedM1Result(personDetected: true));
+      await pumpTransition(tester: tester);
+      expect(find.text('モンスターを作っています'), findsNothing);
+      expect(find.text('人が写っています'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('person-notice-close')));
+      await tester.pumpAndSettle();
+      expect(find.text('あたらしい なかま'), findsOneWidget);
+    });
+
+    testWidgets('確認を出している間に失敗したら、確認を閉じてエラーを出し、もう一度試した後に閉じるとまた確認を出す', (
+      tester,
+    ) async {
+      final firstReply = Completer<GenerationResult>();
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          requestGeneration: ({required requestID}) =>
+              calls.requestedRequestIDs.length == 1
+              ? firstReply.future
+              : Completer<GenerationResult>().future,
+          fetchGeneration: unexpectedFetch,
+        ),
+      );
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+
+      firstReply.completeError(Exception('deadline-exceeded'));
+      await pumpTransition(tester: tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Exception: deadline-exceeded'), findsOneWidget);
+
+      await tester.tap(find.text('もう一度試す'));
+      await pumpTransition(tester: tester);
+      expect(calls.requestedRequestIDs, hasLength(2));
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+    });
+
+    testWidgets('確認を出している間に 40 秒が過ぎたら、確認を閉じて「もう少し待ってね」を出し、そこからは確認なしで閉じる', (
+      tester,
+    ) async {
+      final closedActions = await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          requestGeneration: pendingGeneration,
+          fetchGeneration: pendingGeneration,
+        ),
+      );
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+      await tester.pump(const Duration(seconds: 38));
+      expectCloseConfirmation();
+
+      await tester.pump(const Duration(seconds: 2));
+      await pumpTransition(tester: tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('もう少し待ってね'), findsOneWidget);
+      await expectClosesWithoutConfirmation(
+        tester: tester,
+        closedActions: closedActions,
+      );
+    });
+
+    testWidgets('写真を整えている間 (送る前) は確認なしで閉じる', (tester) async {
+      final closedActions = await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          preparePhoto: ({required sourceBytes}) =>
+              Completer<Uint8List>().future,
+          requestGeneration: pendingGeneration,
+          fetchGeneration: unexpectedFetch,
+        ),
+      );
+      expect(find.text('写真を整えています'), findsOneWidget);
+      await expectClosesWithoutConfirmation(
+        tester: tester,
+        closedActions: closedActions,
+      );
+    });
+
+    testWidgets('範囲を決める画面と、決めた範囲を切り出している間 (送る前) は確認なしで閉じる', (tester) async {
+      final generator = fakeMonsterGenerator(
+        calls: calls,
+        albumPhoto: null,
+        uploadError: null,
+        createSubjectMask: ({required photo}) async => null,
+        createSquareMask: ({required photo, required crop}) =>
+            Completer<Uint8List>().future,
+        requestGeneration: pendingGeneration,
+        fetchGeneration: unexpectedFetch,
+      );
+      await expectClosesWithoutConfirmation(
+        tester: tester,
+        closedActions: await pumpGenerationScreen(
+          tester: tester,
+          startsFirstBattle: false,
+          letsUserChooseSubjectRange: true,
+          generator: generator,
+        ),
+      );
+
+      final closedActions = await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        letsUserChooseSubjectRange: true,
+        generator: generator,
+      );
+      await tester.tap(find.text('この範囲で作る'));
+      await pumpTransition(tester: tester);
+      expect(find.text('範囲を切り出しています'), findsOneWidget);
+      await expectClosesWithoutConfirmation(
+        tester: tester,
+        closedActions: closedActions,
+      );
+      expect(calls.uploadedRequestIDs, isEmpty);
+    });
+
+    testWidgets('生まれなかった時と、失敗した時の表示は確認なしで閉じる', (tester) async {
+      for (final (requestGeneration, shownText) in [
+        (
+          ({required String requestID}) async => GenerationResult(
+            requestID: requestID,
+            status: GenerationStatus.rejected,
+            monsterID: null,
+            rejectionReason: GenerationRejectionReason.explicitContent,
+            personDetected: false,
+          ),
+          '生まれませんでした',
+        ),
+        (
+          ({required String requestID}) async =>
+              throw Exception('deadline-exceeded'),
+          '生成できませんでした',
+        ),
+      ]) {
+        final closedActions = await pumpGenerationScreen(
+          tester: tester,
+          startsFirstBattle: false,
+          generator: fakeMonsterGenerator(
+            calls: calls,
+            albumPhoto: null,
+            uploadError: null,
+            requestGeneration: requestGeneration,
+            fetchGeneration: unexpectedFetch,
+          ),
+        );
+        expect(find.text(shownText), findsOneWidget);
+        await expectClosesWithoutConfirmation(
+          tester: tester,
+          closedActions: closedActions,
+        );
+      }
+    });
+
+    testWidgets('初回の導線で「もう図鑑にいます」が出た時は確認なしで閉じる', (tester) async {
+      final closedActions = await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: true,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          requestGeneration: savedGeneration(
+            monsterID: 'm1',
+            status: GenerationStatus.duplicate,
+            resultRequestID: null,
+          ),
+          fetchGeneration: unexpectedFetch,
+        ),
+      );
+      await pumpTransition(tester: tester);
+      expect(find.text('もう図鑑にいます'), findsOneWidget);
+      await expectClosesWithoutConfirmation(
+        tester: tester,
+        closedActions: closedActions,
+      );
+    });
+
+    for (final (situation, choosesToWait) in [
+      ('確認で「待つ」を選んだ後に生まれたら', true),
+      ('確認を出している間に生まれたら、確認を閉じて', false),
+    ]) {
+      testWidgets('初回の導線で、$situation 最初のバトルが始まる', (tester) async {
+        final reply = Completer<GenerationResult>();
+        await pumpGenerationScreen(
+          tester: tester,
+          startsFirstBattle: true,
+          generator: generatorWaitingForReply(reply: reply),
+        );
+        await tapClose(tester: tester);
+        expectCloseConfirmation();
+        if (choosesToWait) {
+          await tester.tap(find.byKey(const Key('close-confirmation-wait')));
+          await pumpTransition(tester: tester);
+        }
+
+        reply.complete(savedM1Result(personDetected: false));
+        await pumpTransition(tester: tester);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.textContaining(RegExp(r'^CPU .+ があらわれた$')), findsOneWidget);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(BattleScreen), findsOneWidget);
+        expect(dexStore.isInParty(monsterID: 'm1'), isTrue);
+      });
+    }
+
+    testWidgets('結果が届いた後に、生まれたモンスターが図鑑に届くのを待っている間は確認なしで閉じる', (tester) async {
+      final closedActions = await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          requestGeneration: ({required requestID}) async => GenerationResult(
+            requestID: requestID,
+            status: GenerationStatus.saved,
+            monsterID: 'm1',
+            rejectionReason: null,
+            personDetected: false,
+          ),
+          fetchGeneration: unexpectedFetch,
+        ),
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await expectClosesWithoutConfirmation(
+        tester: tester,
+        closedActions: closedActions,
+      );
+      // 図鑑に届くのを待つタイマーを残さない
+      savedM1Result(personDetected: false);
+      await tester.pumpAndSettle();
+    });
   });
 
   group('初回の導線 (手持ちが空の時)', () {
