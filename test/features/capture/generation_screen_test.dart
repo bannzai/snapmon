@@ -1549,6 +1549,34 @@ void main() {
       savedM1Result(personDetected: false);
       await tester.pumpAndSettle();
     });
+
+    testWidgets('結果が届いてから画面が描き直されるまでの間に閉じても、確認を出さずに閉じる', (tester) async {
+      final reply = Completer<GenerationResult>();
+      final closedActions = await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: generatorWaitingForReply(reply: reply),
+      );
+      reply.complete(
+        GenerationResult(
+          requestID: 'request-1',
+          status: GenerationStatus.saved,
+          monsterID: 'm1',
+          rejectionReason: null,
+          personDetected: false,
+        ),
+      );
+      // 画面を描き直さずに、結果を受け取る処理だけを進める
+      await tester.idle();
+      await expectClosesWithoutConfirmation(
+        tester: tester,
+        closedActions: closedActions,
+      );
+      // 図鑑に届くのを待つタイマーを残さない
+      savedM1Result(personDetected: false);
+      await tester.pumpAndSettle();
+    });
   });
 
   group('初回の導線 (手持ちが空の時)', () {
