@@ -115,6 +115,7 @@
   "generationWaitingTitle": "இன்னும் சிறிது நேரம் காத்திருங்கள்",
   "generationWaitingMessage": "மான்ஸ்டரின் வகையைத் தீர்மானிக்க இன்னும் சிறிது நேரம் ஆகிறது\nபிறந்ததும் களஞ்சியத்தில் சேர்க்கப்படும்",
   "generationCloseConfirmationTitle": "மான்ஸ்டர் உருவாகிறது",
+  "generationCloseConfirmationMessage": "திரையை மூடினாலும் மான்ஸ்டர் உருவாகிக்கொண்டே இருக்கும்\nபிறந்ததும் உங்கள் களஞ்சியத்தில் சேரும்",
   "generationCheckAgain": "மீண்டும் சரிபாருங்கள்",
   "generationSeeLater": "பிறகு பாருங்கள்",
   "generationNotBornTitle": "மான்ஸ்டர் பிறக்கவில்லை",

@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Počakaj še malo",
   "generationWaitingMessage": "Določanje elementa pošasti traja še malo\nKo se rodi, bo dodana v enciklopedijo",
   "generationCloseConfirmationTitle": "Nastaja pošast",
+  "generationCloseConfirmationMessage": "Pošast se bo ustvarjala naprej, tudi če zapreš zaslon\nKo se rodi, se pojavi v tvoji enciklopediji",
   "generationCheckAgain": "Preveri znova",
   "generationSeeLater": "Poglej pozneje",
   "generationNotBornTitle": "Pošast se ni rodila",

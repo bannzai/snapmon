@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Hang tight a little longer",
   "generationWaitingMessage": "It’s taking a while to decide your monster’s element\nOnce it’s born, it’ll be added to your Dex",
   "generationCloseConfirmationTitle": "Making a monster",
+  "generationCloseConfirmationMessage": "It’ll keep being created even if you close this screen\nOnce it’s born, it’ll appear in your Dex",
   "generationCheckAgain": "Check again",
   "generationSeeLater": "Check later",
   "generationNotBornTitle": "It wasn't born",

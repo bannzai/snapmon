@@ -115,6 +115,7 @@
   "generationWaitingTitle": "再等一下喔",
   "generationWaitingMessage": "決定怪物的屬性還需要一點時間\n誕生後就會加入圖鑑",
   "generationCloseConfirmationTitle": "正在創造怪物",
+  "generationCloseConfirmationMessage": "關閉畫面後，怪物也會繼續生成\n誕生後就會加入圖鑑",
   "generationCheckAgain": "再確認一次",
   "generationSeeLater": "稍後查看",
   "generationNotBornTitle": "怪物沒能誕生",

@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Vent litt til",
   "generationWaitingMessage": "Det tar litt tid å bestemme monsterets type\nNår det er født, havner det i samlingen",
   "generationCloseConfirmationTitle": "Et monster blir til",
+  "generationCloseConfirmationMessage": "Monsteret blir laget videre selv om du lukker skjermen\nNår det blir født, dukker det opp i samlingen din",
   "generationCheckAgain": "Sjekk igjen",
   "generationSeeLater": "Se senere",
   "generationNotBornTitle": "Monsteret ble ikke født",

@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Tunggu sebentar lagi, ya",
   "generationWaitingMessage": "Menentukan elemen monster butuh waktu sedikit lebih lama\nBegitu lahir, monster akan masuk ke dex",
   "generationCloseConfirmationTitle": "Monster sedang dibuat",
+  "generationCloseConfirmationMessage": "Monster tetap dibuat meski kamu menutup layar ini\nBegitu lahir, monster akan masuk ke dex-mu",
   "generationCheckAgain": "Cek lagi",
   "generationSeeLater": "Lihat nanti",
   "generationNotBornTitle": "Monsternya tidak jadi lahir",

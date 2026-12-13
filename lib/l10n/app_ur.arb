@@ -115,6 +115,7 @@
   "generationWaitingTitle": "ذرا اور انتظار کرو",
   "generationWaitingMessage": "مونسٹر کی ٹائپ طے ہونے میں کچھ زیادہ وقت لگ رہا ہے\nپیدا ہوتے ہی ڈیکس میں شامل ہو جائے گا",
   "generationCloseConfirmationTitle": "مونسٹر بن رہا ہے",
+  "generationCloseConfirmationMessage": "اسکرین بند کر دو تب بھی مونسٹر بنتا رہے گا\nپیدا ہوتے ہی تمہارے ڈیکس میں آ جائے گا",
   "generationCheckAgain": "دوبارہ چیک کرو",
   "generationSeeLater": "بعد میں دیکھو",
   "generationNotBornTitle": "مونسٹر پیدا نہیں ہوا",

@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Biraz daha bekle",
   "generationWaitingMessage": "Canavarın elementini belirlemek biraz zaman alıyor\nDoğduğunda ansiklopediye eklenecek",
   "generationCloseConfirmationTitle": "Bir canavar oluşturuluyor",
+  "generationCloseConfirmationMessage": "Ekranı kapatsan da canavar oluşmaya devam eder\nDoğduğunda ansiklopedine eklenir",
   "generationCheckAgain": "Tekrar kontrol et",
   "generationSeeLater": "Sonra bak",
   "generationNotBornTitle": "Canavar doğmadı",

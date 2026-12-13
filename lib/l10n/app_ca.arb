@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Espera una mica més",
   "generationWaitingMessage": "Costa una mica decidir l'element del monstre\nQuan neixi, entrarà a l'enciclopèdia",
   "generationCloseConfirmationTitle": "S'està creant un monstre",
+  "generationCloseConfirmationMessage": "El monstre es continuarà creant encara que tanquis la pantalla\nQuan neixi, apareixerà a l’enciclopèdia",
   "generationCheckAgain": "Torna-ho a comprovar",
   "generationSeeLater": "Mira-ho més tard",
   "generationNotBornTitle": "El monstre no ha nascut",

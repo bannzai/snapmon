@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Đợi thêm chút nữa nhé",
   "generationWaitingMessage": "Việc xác định hệ của quái vật đang mất thêm chút thời gian\nKhi ra đời, quái vật sẽ vào bộ sưu tập",
   "generationCloseConfirmationTitle": "Đang tạo quái vật",
+  "generationCloseConfirmationMessage": "Quái vật vẫn tiếp tục được tạo dù bạn đóng màn hình\nKhi ra đời, nó sẽ vào bộ sưu tập của bạn",
   "generationCheckAgain": "Kiểm tra lại",
   "generationSeeLater": "Xem sau",
   "generationNotBornTitle": "Quái vật đã không ra đời",

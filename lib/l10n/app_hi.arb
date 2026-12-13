@@ -115,6 +115,7 @@
   "generationWaitingTitle": "थोड़ा और इंतज़ार करो",
   "generationWaitingMessage": "मॉन्स्टर का तत्व तय होने में थोड़ा और समय लग रहा है\nजन्म लेते ही वह संग्रह में जुड़ जाएगा",
   "generationCloseConfirmationTitle": "मॉन्स्टर बन रहा है",
+  "generationCloseConfirmationMessage": "स्क्रीन बंद करने पर भी मॉन्स्टर बनता रहेगा\nजन्म लेते ही तुम्हारे संग्रह में आ जाएगा",
   "generationCheckAgain": "फिर से जाँचो",
   "generationSeeLater": "बाद में देखो",
   "generationNotBornTitle": "मॉन्स्टर जन्म नहीं ले पाया",

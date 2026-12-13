@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Tunggu sekejap lagi, ya",
   "generationWaitingMessage": "Menentukan elemen monster mengambil masa sedikit lebih lama\nSebaik lahir, monster akan masuk ke ensiklopedia",
   "generationCloseConfirmationTitle": "Monster sedang dicipta",
+  "generationCloseConfirmationMessage": "Monster tetap akan dicipta walaupun kamu tutup skrin ini\nApabila lahir, ia akan masuk ke ensiklopedia kamu",
   "generationCheckAgain": "Semak lagi",
   "generationSeeLater": "Lihat nanti",
   "generationNotBornTitle": "Monster itu tidak jadi lahir",

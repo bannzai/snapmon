@@ -115,6 +115,7 @@
   "generationWaitingTitle": "עוד קצת סבלנות",
   "generationWaitingMessage": "קביעת הסוג של המפלצת לוקחת עוד קצת זמן\nכשתיוולד, היא תצטרף לאוסף",
   "generationCloseConfirmationTitle": "המפלצת נוצרת",
+  "generationCloseConfirmationMessage": "המפלצת תמשיך להיווצר גם אם המסך ייסגר\nכשתיוולד, היא תופיע באוסף",
   "generationCheckAgain": "לבדוק שוב",
   "generationSeeLater": "לצפות אחר כך",
   "generationNotBornTitle": "המפלצת לא נולדה",

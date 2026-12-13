@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Mai așteaptă puțin",
   "generationWaitingMessage": "Stabilirea elementului monstrului mai durează puțin\nCând se naște, intră în enciclopedie",
   "generationCloseConfirmationTitle": "Se creează un monstru",
+  "generationCloseConfirmationMessage": "Monstrul va continua să prindă formă chiar dacă închizi ecranul\nCând se naște, va apărea în enciclopedia ta",
   "generationCheckAgain": "Verifică din nou",
   "generationSeeLater": "Vezi mai târziu",
   "generationNotBornTitle": "Monstrul nu s-a născut",

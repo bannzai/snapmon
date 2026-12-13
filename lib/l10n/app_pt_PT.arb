@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Espera só mais um bocadinho",
   "generationWaitingMessage": "Definir o elemento do monstro está a demorar um pouco\nQuando nascer, entrará na enciclopédia",
   "generationCloseConfirmationTitle": "A criar um monstro",
+  "generationCloseConfirmationMessage": "O monstro continuará a ser criado mesmo que feches o ecrã\nQuando nascer, aparecerá na tua enciclopédia",
   "generationCheckAgain": "Verifica novamente",
   "generationSeeLater": "Ver mais tarde",
   "generationNotBornTitle": "O monstro não nasceu",

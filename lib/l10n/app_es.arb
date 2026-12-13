@@ -115,6 +115,7 @@
   "generationWaitingTitle": "Espera un poquito más",
   "generationWaitingMessage": "El elemento del monstruo está tardando un poco en definirse\nCuando nazca, aparecerá en tu colección",
   "generationCloseConfirmationTitle": "Se está creando un monstruo",
+  "generationCloseConfirmationMessage": "El monstruo seguirá creándose aunque cierres la pantalla\nCuando nazca, aparecerá en tu colección",
   "generationCheckAgain": "Comprobar de nuevo",
   "generationSeeLater": "Ver más tarde",
   "generationNotBornTitle": "El monstruo no nació",
