@@ -1183,6 +1183,7 @@ void main() {
     }) async {
       await tapClose(tester: tester);
       expect(find.byType(AlertDialog), findsNothing);
+      await tester.pumpAndSettle();
       expect(find.byType(GenerationScreen), findsNothing);
       expect(closedActions, [null]);
     }
