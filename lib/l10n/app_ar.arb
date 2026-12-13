@@ -114,6 +114,7 @@
   "generationRetake": "التقط صورة من جديد",
   "generationWaitingTitle": "انتظر قليلًا بعد",
   "generationWaitingMessage": "تحديد عنصر الوحش يستغرق وقتًا أطول\nعندما يظهر، سيُضاف إلى الموسوعة",
+  "generationCloseConfirmationTitle": "جارٍ صنع وحش",
   "generationCheckAgain": "تحقّق مرة أخرى",
   "generationSeeLater": "شاهد لاحقًا",
   "generationNotBornTitle": "لم يولد الوحش",

@@ -114,6 +114,7 @@
   "generationRetake": "Ota kuva uudelleen",
   "generationWaitingTitle": "Odota vielä hetki",
   "generationWaitingMessage": "Hirviön elementin määritys vie vielä hetken\nKun se syntyy, se lisätään kokoelmaan",
+  "generationCloseConfirmationTitle": "Hirviötä luodaan",
   "generationCheckAgain": "Tarkista uudelleen",
   "generationSeeLater": "Katso myöhemmin",
   "generationNotBornTitle": "Hirviö ei syntynyt",

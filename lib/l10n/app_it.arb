@@ -114,6 +114,7 @@
   "generationRetake": "Scatta di nuovo",
   "generationWaitingTitle": "Aspetta ancora un po'",
   "generationWaitingMessage": "Ci vuole ancora un po' per stabilire l'elemento del mostro\nAppena nasce, entrerà nel dex",
+  "generationCloseConfirmationTitle": "Creazione del mostro in corso",
   "generationCheckAgain": "Controlla di nuovo",
   "generationSeeLater": "Guarda più tardi",
   "generationNotBornTitle": "Il mostro non è nato",

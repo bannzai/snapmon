@@ -114,6 +114,7 @@
   "generationRetake": "Ta bilden igen",
   "generationWaitingTitle": "Vänta lite till",
   "generationWaitingMessage": "Det tar lite längre tid att bestämma monstrets element\nNär det föds läggs det till i din samling",
+  "generationCloseConfirmationTitle": "Ett monster skapas",
   "generationCheckAgain": "Kolla igen",
   "generationSeeLater": "Visa senare",
   "generationNotBornTitle": "Monstret föddes inte",

@@ -114,6 +114,7 @@
   "generationRetake": "Ta bildet på nytt",
   "generationWaitingTitle": "Vent litt til",
   "generationWaitingMessage": "Det tar litt tid å bestemme monsterets type\nNår det er født, havner det i samlingen",
+  "generationCloseConfirmationTitle": "Et monster blir til",
   "generationCheckAgain": "Sjekk igjen",
   "generationSeeLater": "Se senere",
   "generationNotBornTitle": "Monsteret ble ikke født",
