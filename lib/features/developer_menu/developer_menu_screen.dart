@@ -33,6 +33,10 @@ const Map<String, String> _samplePhotoAssetPaths = {
   'アヒルのおもちゃ': 'assets/samples/photos/rubber_duck.jpg',
 };
 
+/// 開発者メニューの「ゆっくり生成」が生成を始めるまでの時間。リモートの simulator は 1 回の操作と撮影に数秒かかるため、
+/// 待つ画面で確認を開いて選ぶまでの操作が収まる長さにする。
+const Duration _slowGenerationDelay = Duration(seconds: 40);
+
 /// DEBUG ビルド限定の開発者メニュー。到達困難な状態 (図鑑の数・手持ち・新しいアカウントでの始め直し) をここで作る
 /// (AGENTS.md「ビルド・テスト・検証方法」。リモートの simulator では起動引数を渡しにくいため)。
 /// 入口は設定画面にあり、release ビルドでは入口ごと除かれる ([SettingsScreen.isDeveloperMenuEnabled])。
@@ -78,27 +82,63 @@ class DeveloperMenuScreen extends StatelessWidget {
   /// [monsterGenerator] の OS の切り出しだけを、写真の中央の短辺いっぱいの正方形を被写体として返すものに替えた [MonsterGenerator]。
   /// Simulator では Vision の前景のマスクが返らず (#242 の simtunnel で確かめた)、OS の切り出しが被写体を見つけた時の画面
   /// (範囲を決める画面の被写体だけを切り抜く切り替え) に届かないため、被写体が見つかったことにして確かめる。
-  MonsterGenerator _monsterGeneratorWithSubjectFound() => MonsterGenerator(
+  MonsterGenerator _monsterGeneratorWithSubjectFound() =>
+      _monsterGeneratorReplacing(
+        createSubjectMask: ({required photo}) {
+          final photoSize = photoPixelSize(photo: photo);
+          return monsterGenerator.createSquareMask(
+            photo: photo,
+            crop: initialSquareCrop(
+              photoWidth: photoSize.width,
+              photoHeight: photoSize.height,
+            ),
+          );
+        },
+        requestGeneration: monsterGenerator.requestGeneration,
+      );
+
+  /// [monsterGenerator] の生成だけを、[_slowGenerationDelay] だけ待ってから始めるものに替えた [MonsterGenerator]。
+  MonsterGenerator _monsterGeneratorWithSlowGeneration() =>
+      _monsterGeneratorReplacing(
+        createSubjectMask: monsterGenerator.createSubjectMask,
+        requestGeneration:
+            ({
+              required requestID,
+              required maskSource,
+              required onCompletedStage,
+            }) async {
+              await Future<void>.delayed(_slowGenerationDelay);
+              return monsterGenerator.requestGeneration(
+                requestID: requestID,
+                maskSource: maskSource,
+                onCompletedStage: onCompletedStage,
+              );
+            },
+      );
+
+  /// [monsterGenerator] の [createSubjectMask] と [requestGeneration] を差し替えた [MonsterGenerator]。
+  MonsterGenerator _monsterGeneratorReplacing({
+    required Future<Uint8List?> Function({required Uint8List photo})
+    createSubjectMask,
+    required Future<GenerationResult> Function({
+      required String requestID,
+      required GenerationMaskSource maskSource,
+      required void Function({required GenerationStage completedStage})
+      onCompletedStage,
+    })
+    requestGeneration,
+  }) => MonsterGenerator(
     listCameras: monsterGenerator.listCameras,
     openAppSettings: monsterGenerator.openAppSettings,
     pickAlbumPhoto: monsterGenerator.pickAlbumPhoto,
     preparePhoto: monsterGenerator.preparePhoto,
-    createSubjectMask: ({required photo}) {
-      final photoSize = photoPixelSize(photo: photo);
-      return monsterGenerator.createSquareMask(
-        photo: photo,
-        crop: initialSquareCrop(
-          photoWidth: photoSize.width,
-          photoHeight: photoSize.height,
-        ),
-      );
-    },
+    createSubjectMask: createSubjectMask,
     createSquareMask: monsterGenerator.createSquareMask,
     createCutoutPreview: monsterGenerator.createCutoutPreview,
     createRequestID: monsterGenerator.createRequestID,
     uploadPhoto: monsterGenerator.uploadPhoto,
     uploadMask: monsterGenerator.uploadMask,
-    requestGeneration: monsterGenerator.requestGeneration,
+    requestGeneration: requestGeneration,
     fetchGeneration: monsterGenerator.fetchGeneration,
     fetchTicketPackages: monsterGenerator.fetchTicketPackages,
     purchaseTicketPackage: monsterGenerator.purchaseTicketPackage,
@@ -276,6 +316,20 @@ class DeveloperMenuScreen extends StatelessWidget {
                 logEvent: ({required event, required parameters}) async {},
               ).whenComplete(sampleGenerationTickets.close);
             },
+          ),
+          // ログインせずに使う時の見本の生成はすぐに終わり、待つ画面 (途中で閉じる時の確認) を操作できないため
+          ListTile(
+            leading: const Icon(Icons.hourglass_bottom_outlined),
+            title: Text('見本の写真からゆっくり生成: ${_samplePhotoAssetPaths.keys.first}'),
+            subtitle: Text(
+              '生成を ${_slowGenerationDelay.inSeconds} 秒待ってから始め 待つ画面を長く出す',
+            ),
+            onTap: () => _generateFromSamplePhoto(
+              context: context,
+              assetPath: _samplePhotoAssetPaths.values.first,
+              letsUserChooseSubjectRange: false,
+              generator: _monsterGeneratorWithSlowGeneration(),
+            ),
           ),
           // アルバムのファイル選択を自動の操作で通しにくい Web (webtunnel) と Simulator で、範囲を決める画面を確かめるため
           ListTile(
