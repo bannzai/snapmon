@@ -1555,7 +1555,6 @@ void main() {
         tester: tester,
         startsFirstBattle: false,
         letsUserChooseSubjectRange: true,
-        sourcePhoto: readablePhoto,
         generator: fakeMonsterGenerator(
           calls: calls,
           albumPhoto: null,
