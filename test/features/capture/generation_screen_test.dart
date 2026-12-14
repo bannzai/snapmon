@@ -1550,6 +1550,31 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('送り始めてから画面が描き直されるまでの間に閉じようとしても、確認を出す', (tester) async {
+      final closedActions = await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        letsUserChooseSubjectRange: true,
+        sourcePhoto: readablePhoto,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          createSubjectMask: ({required photo}) async => testSubjectMaskBytes,
+          requestGeneration: ({required requestID}) =>
+              Completer<GenerationResult>().future,
+          fetchGeneration: unexpectedFetch,
+        ),
+      );
+      await tester.tap(find.byKey(const Key('subject-cutout-switch')));
+      await tester.pump();
+      // 画面を描き直さずに、送り始めた直後の閉じる操作をする
+      await tester.tap(find.text('切り抜いた絵で作る'));
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+      expect(closedActions, isEmpty);
+    });
+
     testWidgets('結果が届いてから画面が描き直されるまでの間に閉じても、確認を出さずに閉じる', (tester) async {
       final reply = Completer<GenerationResult>();
       final closedActions = await pumpGenerationScreen(
