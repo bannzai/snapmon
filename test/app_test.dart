@@ -3521,6 +3521,39 @@ void main() {
       },
     );
 
+    testWidgets('開発者メニューの見本の写真からゆっくり生成すると、待つ画面が 40 秒続いてから生まれた画面が開く', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester: tester,
+        hasStartedSession: true,
+        startSessionFailureCount: 0,
+        isDeveloperMenuEnabled: true,
+        startsCameraOnCaptureOpen: false,
+      );
+      await seedPartyWithOneMonster(tester: tester);
+      await tester.tap(find.byTooltip('設定'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('開発者メニュー'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('見本の写真からゆっくり生成: マグカップ'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('見本の写真からゆっくり生成: マグカップ'));
+      for (var i = 0; i < 39; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(generationCalls.requestedMaskSources, isEmpty);
+      expect(find.text('あたらしい なかま'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(generationCalls.requestedMaskSources, hasLength(1));
+      expect(find.text('あたらしい なかま'), findsOneWidget);
+    });
+
     testWidgets('開発者メニューで新しいアカウントで始め直すと、ログインを終えてタイトルに戻り、初回起動と同じく裏でログインする', (
       tester,
     ) async {
@@ -3563,6 +3596,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('開発者メニュー'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('ログインせずに使う'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(find.text('ログインせずに使う'));
       await tester.pumpAndSettle();
       expect(find.text('写真から選んではじめる'), findsOneWidget);

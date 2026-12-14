@@ -235,6 +235,24 @@ class _GenerationScreenState extends State<GenerationScreen> {
   /// 途中の状態の結果を取り直すまでの待ち。画面を閉じた時に止めるため State に持つ。
   Timer? _pollingTimer;
 
+  /// 閉じてよいかの確認 ([_confirmClose]) を出しているか。結果が届いた時に、出したままの確認を閉じるため State に持つ。
+  bool _isConfirmingClose = false;
+
+  /// 写真を送り始めてから、サーバーの結果が届くまでの間か。この間に画面だけを閉じても、送る処理とサーバーの生成は続き、
+  /// 生まれたら図鑑に入る。送り終える前にアプリを終えた時と、送信や受け付けに失敗した時は生まれない。
+  bool get _isWaitingForResult =>
+      _phase == _GenerationPhase.inProgress &&
+      _maskSource != null &&
+      switch (_result?.status) {
+        null ||
+        GenerationStatus.processing ||
+        GenerationStatus.pendingJudge => true,
+        GenerationStatus.saved ||
+        GenerationStatus.duplicate ||
+        GenerationStatus.rejected ||
+        GenerationStatus.failed => false,
+      };
+
   @override
   void dispose() {
     _openFirstBattleTimer?.cancel();
@@ -328,6 +346,7 @@ class _GenerationScreenState extends State<GenerationScreen> {
             _isUploaded = false;
           }
         });
+        _dismissCloseConfirmation();
         if (error is GenerationDailyLimitException) {
           unawaited(_offerTicketPurchaseAndRetry());
         }
@@ -740,6 +759,50 @@ class _GenerationScreenState extends State<GenerationScreen> {
     ),
   );
 
+  /// モンスターを作っている途中であることと、閉じても生まれたら図鑑に入ることを伝え、「閉じる」が選ばれたらこの画面を閉じる。
+  /// 「待つ」・確認の外を押した時・戻る操作・[_dismissCloseConfirmation] では、この画面に残る。
+  Future<void> _confirmClose() async {
+    _isConfirmingClose = true;
+    if (await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text(context.l10n.generationCloseConfirmationTitle),
+                content: Text(context.l10n.generationCloseConfirmationMessage),
+                actions: [
+                  TextButton(
+                    key: const Key('close-confirmation-close'),
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: Text(context.l10n.commonClose),
+                  ),
+                  FilledButton(
+                    key: const Key('close-confirmation-wait'),
+                    // テーマの幅いっぱいの最小の幅を外し、「閉じる」の隣に並べる
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(96, 48),
+                    ),
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: Text(context.l10n.generationCloseConfirmationWait),
+                  ),
+                ],
+              ),
+            ) ==
+            true &&
+        mounted) {
+      Navigator.of(context).pop();
+    }
+    _isConfirmingClose = false;
+  }
+
+  /// 出している閉じてよいかの確認 ([_confirmClose]) を閉じて、この画面に残る。出していない時は何もしない。
+  /// 確認を残したまま結果に進むと、この画面が前面に無いため最初のバトルを開けず ([_openFirstBattle])、確認の文も事実と食い違う。
+  void _dismissCloseConfirmation() {
+    if (_isConfirmingClose) {
+      _isConfirmingClose = false;
+      // showDialog は root の Navigator に確認を出すため
+      Navigator.of(context, rootNavigator: true).pop(false);
+    }
+  }
+
   /// 判定待ちの生成の結果を読み直す。まだ途中の状態なら、もう一度 [_pollingDuration] の間取り直す。
   Future<void> _fetchAgain() async {
     setState(() {
@@ -760,6 +823,7 @@ class _GenerationScreenState extends State<GenerationScreen> {
           _phase = _GenerationPhase.error;
           _error = error;
         });
+        _dismissCloseConfirmation();
       }
     }
   }
@@ -794,6 +858,7 @@ class _GenerationScreenState extends State<GenerationScreen> {
     }
     _logFirstExperienceFailureIfNeeded();
     setState(() => _phase = _GenerationPhase.waiting);
+    _dismissCloseConfirmation();
   }
 
   /// [_pollingInterval] だけ待つ。画面を閉じて [_pollingTimer] を止めた時は完了しない (呼び出し元の取り直しはそこで止まる)。
@@ -810,6 +875,9 @@ class _GenerationScreenState extends State<GenerationScreen> {
       return;
     }
     setState(() => _result = result);
+    if (!_isWaitingForResult) {
+      _dismissCloseConfirmation();
+    }
     switch (result.status) {
       case GenerationStatus.saved || GenerationStatus.duplicate:
         // 同じ写真の別の要求の結果を使い回した時は、送った要求 ID と違う ID が返る (functions/src/generation/pipeline.ts)。
@@ -879,67 +947,86 @@ class _GenerationScreenState extends State<GenerationScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        children: [
-          Row(
-            children: [
-              SquareIconButton(
-                icon: Icons.close,
-                tooltip: context.l10n.commonClose,
-                onPressed: () => Navigator.of(context).pop(),
-                size: 44,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (_phase == _GenerationPhase.choosingRange && !_usesSubjectCutout)
-            SquareCropEditor(
-              photo: _preparedPhoto!,
-              photoWidth: _photoSize!.width,
-              photoHeight: _photoSize!.height,
-              crop: _crop!,
-              onCropChanged: ({required crop}) => setState(() => _crop = crop),
-            )
-          else
-            Center(
-              child: SizedBox.square(
-                dimension: 200,
-                child: ClipRRect(
-                  borderRadius: SnapmonRadii.card,
-                  // 被写体だけを切り抜くと選んでいる間は、送る前でも切り抜いた絵を見せる
-                  child: switch (_phase == _GenerationPhase.choosingRange
-                      ? _subjectCutout!.cutoutPreview
-                      : _cutoutPreview) {
-                    // 切り出した絵は形を崩さず、透明な背景を地の色で見せる
-                    final cutoutPreview? => ColoredBox(
-                      key: const Key('cutout-preview'),
-                      color: SnapmonColors.artBackground,
-                      child: Image.memory(
-                        cutoutPreview,
-                        fit: BoxFit.contain,
-                        gaplessPlayback: true,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const SizedBox.shrink(),
+  Widget build(BuildContext context) => PopScope<ResultScreenAction>(
+    // canPop は描き直すまで前の値のままで、送り始めた直後・結果が届いた直後の閉じる操作に間に合わないため、
+    // 閉じてよいかはいつも onPopInvokedWithResult で決める
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (didPop) {
+        return;
+      }
+      if (_isWaitingForResult) {
+        unawaited(_confirmClose());
+      } else {
+        Navigator.of(context).pop();
+      }
+    },
+    child: Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          children: [
+            Row(
+              children: [
+                SquareIconButton(
+                  icon: Icons.close,
+                  tooltip: context.l10n.commonClose,
+                  // Android の戻る操作と同じく、結果を待っている間は PopScope が確認に回す
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  size: 44,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_phase == _GenerationPhase.choosingRange && !_usesSubjectCutout)
+              SquareCropEditor(
+                photo: _preparedPhoto!,
+                photoWidth: _photoSize!.width,
+                photoHeight: _photoSize!.height,
+                crop: _crop!,
+                onCropChanged: ({required crop}) =>
+                    setState(() => _crop = crop),
+              )
+            else
+              Center(
+                child: SizedBox.square(
+                  dimension: 200,
+                  child: ClipRRect(
+                    borderRadius: SnapmonRadii.card,
+                    // 被写体だけを切り抜くと選んでいる間は、送る前でも切り抜いた絵を見せる
+                    child: switch (_phase == _GenerationPhase.choosingRange
+                        ? _subjectCutout!.cutoutPreview
+                        : _cutoutPreview) {
+                      // 切り出した絵は形を崩さず、透明な背景を地の色で見せる
+                      final cutoutPreview? => ColoredBox(
+                        key: const Key('cutout-preview'),
+                        color: SnapmonColors.artBackground,
+                        child: Image.memory(
+                          cutoutPreview,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const SizedBox.shrink(),
+                        ),
                       ),
-                    ),
-                    null => Image.memory(
-                      _preparedPhoto ?? widget.sourcePhoto,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                      // 整える前の写真が読めない形式 (HEIC 等) でも、画面は壊さず枠だけを出す
-                      errorBuilder: (context, error, stackTrace) =>
-                          const ColoredBox(color: SnapmonColors.surfaceRaised),
-                    ),
-                  },
+                      null => Image.memory(
+                        _preparedPhoto ?? widget.sourcePhoto,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                        // 整える前の写真が読めない形式 (HEIC 等) でも、画面は壊さず枠だけを出す
+                        errorBuilder: (context, error, stackTrace) =>
+                            const ColoredBox(
+                              color: SnapmonColors.surfaceRaised,
+                            ),
+                      ),
+                    },
+                  ),
                 ),
               ),
-            ),
-          const SizedBox(height: 28),
-          ..._buildPhaseContent(l10n: context.l10n),
-        ],
+            const SizedBox(height: 28),
+            ..._buildPhaseContent(l10n: context.l10n),
+          ],
+        ),
       ),
     ),
   );
