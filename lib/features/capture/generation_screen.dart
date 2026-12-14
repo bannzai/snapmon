@@ -947,12 +947,13 @@ class _GenerationScreenState extends State<GenerationScreen> {
 
   @override
   Widget build(BuildContext context) => PopScope<ResultScreenAction>(
-    canPop: !_isWaitingForResult,
+    // canPop は描き直すまで前の値のままで、送り始めた直後・結果が届いた直後の閉じる操作に間に合わないため、
+    // 閉じてよいかはいつも onPopInvokedWithResult で決める
+    canPop: false,
     onPopInvokedWithResult: (didPop, _) {
       if (didPop) {
         return;
       }
-      // canPop は描き直すまで前の値のままで、結果が届いた直後の閉じる操作もここに来る
       if (_isWaitingForResult) {
         unawaited(_confirmClose());
       } else {
