@@ -1176,12 +1176,13 @@ void main() {
       expect(find.text('閉じても作り続けて\n生まれたら図鑑に入ります'), findsOneWidget);
     }
 
-    /// 左上の「閉じる」を押すと、確認を出さずに前の画面へ戻ることを確かめる。
+    /// [operate] (左上の「閉じる」か戻る操作) をすると、確認を出さずに前の画面へ戻ることを確かめる。
     Future<void> expectClosesWithoutConfirmation({
       required WidgetTester tester,
+      required Future<void> Function({required WidgetTester tester}) operate,
       required List<ResultScreenAction?> closedActions,
     }) async {
-      await tapClose(tester: tester);
+      await operate(tester: tester);
       expect(find.byType(AlertDialog), findsNothing);
       await tester.pumpAndSettle();
       expect(find.byType(GenerationScreen), findsNothing);
@@ -1368,8 +1369,40 @@ void main() {
       expect(find.text('もう少し待ってね'), findsOneWidget);
       await expectClosesWithoutConfirmation(
         tester: tester,
+        operate: tapClose,
         closedActions: closedActions,
       );
+    });
+
+    testWidgets('「もう一度確かめる」の後に確認を出している間に失敗したら、確認を閉じて失敗の表示に進む', (tester) async {
+      final secondReply = Completer<GenerationResult>();
+      var isCheckingAgain = false;
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          requestGeneration: pendingGeneration,
+          fetchGeneration: ({required requestID}) => isCheckingAgain
+              ? secondReply.future
+              : pendingGeneration(requestID: requestID),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 40));
+      await pumpTransition(tester: tester);
+      isCheckingAgain = true;
+      await tester.tap(find.text('もう一度確かめる'));
+      await pumpTransition(tester: tester);
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+
+      secondReply.completeError(Exception('deadline-exceeded'));
+      await pumpTransition(tester: tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Exception: deadline-exceeded'), findsOneWidget);
     });
 
     testWidgets('写真を整えている間 (送る前) は確認なしで閉じる', (tester) async {
@@ -1390,6 +1423,7 @@ void main() {
       expect(find.text('写真を整えています'), findsOneWidget);
       await expectClosesWithoutConfirmation(
         tester: tester,
+        operate: tapClose,
         closedActions: closedActions,
       );
     });
@@ -1407,6 +1441,7 @@ void main() {
       );
       await expectClosesWithoutConfirmation(
         tester: tester,
+        operate: tapClose,
         closedActions: await pumpGenerationScreen(
           tester: tester,
           startsFirstBattle: false,
@@ -1426,47 +1461,56 @@ void main() {
       expect(find.text('範囲を切り出しています'), findsOneWidget);
       await expectClosesWithoutConfirmation(
         tester: tester,
+        operate: tapClose,
         closedActions: closedActions,
       );
       expect(calls.uploadedRequestIDs, isEmpty);
     });
 
-    testWidgets('生まれなかった時と、失敗した時の表示は確認なしで閉じる', (tester) async {
-      for (final (requestGeneration, shownText) in [
-        (
-          ({required String requestID}) async => GenerationResult(
-            requestID: requestID,
-            status: GenerationStatus.rejected,
-            monsterID: null,
-            rejectionReason: GenerationRejectionReason.explicitContent,
-            personDetected: false,
+    for (final (operationName, operate) in [
+      ('左上の「閉じる」', tapClose),
+      ('Android の戻る操作', pressAndroidBack),
+    ]) {
+      testWidgets('生まれなかった時と、失敗した時の表示は、$operationName で確認なしで閉じる', (
+        tester,
+      ) async {
+        for (final (requestGeneration, shownText) in [
+          (
+            ({required String requestID}) async => GenerationResult(
+              requestID: requestID,
+              status: GenerationStatus.rejected,
+              monsterID: null,
+              rejectionReason: GenerationRejectionReason.explicitContent,
+              personDetected: false,
+            ),
+            '生まれませんでした',
           ),
-          '生まれませんでした',
-        ),
-        (
-          ({required String requestID}) async =>
-              throw Exception('deadline-exceeded'),
-          '生成できませんでした',
-        ),
-      ]) {
-        final closedActions = await pumpGenerationScreen(
-          tester: tester,
-          startsFirstBattle: false,
-          generator: fakeMonsterGenerator(
-            calls: calls,
-            albumPhoto: null,
-            uploadError: null,
-            requestGeneration: requestGeneration,
-            fetchGeneration: unexpectedFetch,
+          (
+            ({required String requestID}) async =>
+                throw Exception('deadline-exceeded'),
+            '生成できませんでした',
           ),
-        );
-        expect(find.text(shownText), findsOneWidget);
-        await expectClosesWithoutConfirmation(
-          tester: tester,
-          closedActions: closedActions,
-        );
-      }
-    });
+        ]) {
+          final closedActions = await pumpGenerationScreen(
+            tester: tester,
+            startsFirstBattle: false,
+            generator: fakeMonsterGenerator(
+              calls: calls,
+              albumPhoto: null,
+              uploadError: null,
+              requestGeneration: requestGeneration,
+              fetchGeneration: unexpectedFetch,
+            ),
+          );
+          expect(find.text(shownText), findsOneWidget);
+          await expectClosesWithoutConfirmation(
+            tester: tester,
+            operate: operate,
+            closedActions: closedActions,
+          );
+        }
+      });
+    }
 
     testWidgets('初回の導線で「もう図鑑にいます」が出た時は確認なしで閉じる', (tester) async {
       final closedActions = await pumpGenerationScreen(
@@ -1488,6 +1532,7 @@ void main() {
       expect(find.text('もう図鑑にいます'), findsOneWidget);
       await expectClosesWithoutConfirmation(
         tester: tester,
+        operate: tapClose,
         closedActions: closedActions,
       );
     });
@@ -1543,6 +1588,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await expectClosesWithoutConfirmation(
         tester: tester,
+        operate: tapClose,
         closedActions: closedActions,
       );
       // 図鑑に届くのを待つタイマーを残さない
@@ -1595,6 +1641,7 @@ void main() {
       await tester.idle();
       await expectClosesWithoutConfirmation(
         tester: tester,
+        operate: tapClose,
         closedActions: closedActions,
       );
       // 図鑑に届くのを待つタイマーを残さない

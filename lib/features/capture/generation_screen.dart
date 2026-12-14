@@ -238,7 +238,8 @@ class _GenerationScreenState extends State<GenerationScreen> {
   /// 閉じてよいかの確認 ([_confirmClose]) を出しているか。結果が届いた時に、出したままの確認を閉じるため State に持つ。
   bool _isConfirmingClose = false;
 
-  /// 写真を送り始めてから、サーバーの結果が届くまでの間か。この間に画面を閉じても、サーバーは生成を続けて図鑑に入れる。
+  /// 写真を送り始めてから、サーバーの結果が届くまでの間か。この間に画面だけを閉じても、送る処理とサーバーの生成は続き、
+  /// 生まれたら図鑑に入る。送り終える前にアプリを終えた時と、送信や受け付けに失敗した時は生まれない。
   bool get _isWaitingForResult =>
       _phase == _GenerationPhase.inProgress &&
       _maskSource != null &&
