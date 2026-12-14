@@ -3596,6 +3596,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('開発者メニュー'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('ログインせずに使う'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(find.text('ログインせずに使う'));
       await tester.pumpAndSettle();
       expect(find.text('写真から選んではじめる'), findsOneWidget);
