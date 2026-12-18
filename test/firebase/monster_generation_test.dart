@@ -41,13 +41,13 @@ void main() {
   });
 
   group('generateCallableData', () {
-    test('端末の言語のコードを language として渡す', () {
+    test('英語の端末では、画面の言語のコード en を language として渡す', () {
       expect(
         generateCallableData(
           uid: 'alice',
           requestID: 'request-1',
           maskSource: GenerationMaskSource.crop,
-          languageCode: 'en',
+          preferredLocales: const [Locale('en', 'US')],
         ),
         {
           'requestID': 'request-1',
@@ -65,7 +65,7 @@ void main() {
           uid: 'alice',
           requestID: 'request-1',
           maskSource: GenerationMaskSource.none,
-          languageCode: 'ja',
+          preferredLocales: const [Locale('ja', 'JP')],
         ),
         {
           'requestID': 'request-1',
@@ -73,6 +73,18 @@ void main() {
           'maskSource': 'none',
           'language': 'ja',
         },
+      );
+    });
+
+    test('スペイン語の端末は es を渡す (サーバーが英語で生成する)', () {
+      expect(
+        generateCallableData(
+          uid: 'alice',
+          requestID: 'request-1',
+          maskSource: GenerationMaskSource.none,
+          preferredLocales: const [Locale('es', 'ES')],
+        )['language'],
+        'es',
       );
     });
   });

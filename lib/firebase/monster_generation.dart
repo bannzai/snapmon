@@ -70,18 +70,19 @@ String generationLanguageCode({required List<Locale> preferredLocales}) =>
     ).languageCode;
 
 /// generate に渡す data (形は functions/src/generation/generate.ts の handleGenerateRequest)。
+/// `language` は端末・ブラウザの優先言語 [preferredLocales] から [generationLanguageCode] で決める。
 Map<String, Object> generateCallableData({
   required String uid,
   required String requestID,
   required GenerationMaskSource maskSource,
-  required String languageCode,
+  required List<Locale> preferredLocales,
 }) => {
   'requestID': requestID,
   'photoPath': 'users/$uid/photos/$requestID',
   if (maskSource != GenerationMaskSource.none)
     'maskPath': 'users/$uid/masks/$requestID',
   'maskSource': maskSource.sourceName,
-  'language': languageCode,
+  'language': generationLanguageCode(preferredLocales: preferredLocales),
 };
 
 /// generate を呼んで結果を返す ([MonsterGenerator.requestGeneration])。[maskSource] が [GenerationMaskSource.none] でなければ、
@@ -117,9 +118,7 @@ Future<GenerationResult> requestGenerationWithFirebase({
             uid: uid,
             requestID: requestID,
             maskSource: maskSource,
-            languageCode: generationLanguageCode(
-              preferredLocales: PlatformDispatcher.instance.locales,
-            ),
+            preferredLocales: PlatformDispatcher.instance.locales,
           ),
         );
     return GenerationResult.fromJson(

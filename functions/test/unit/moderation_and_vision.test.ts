@@ -35,6 +35,13 @@ describe("findModerationViolation", () => {
     expect(findModerationViolation("Looks like Pikachu with a lid.")).toBe("pikachu");
     expect(findModerationViolation("A cousin of Charizard.")).toBe("charizard");
     expect(findModerationViolation("It hides heroin in its lid.")).toBe("heroin");
+    expect(findModerationViolation("It hides heroins in its lid.")).toBe("heroin");
+    for (const text of ["It kills dust.", "It killed the dust.", "A killer mug.", "Two killers.", "It is killing time.", "It smashes the gambles."]) {
+      expect(findModerationViolation(text), text).toBeDefined();
+    }
+    expect(findModerationViolation("It gambled away.")).toBe("gamble");
+    expect(findModerationViolation("It was beaten by sexes.")).toBe("sex");
+    expect(findModerationViolation("Two drunken mugs.")).toBe("drunk");
   });
 
   it("英語の普通の語の一部や、普通の被写体に出る語 (skill・skillet・heroine・stable・blood orange・wine red・bath bomb) は止めない", () => {
@@ -135,6 +142,7 @@ describe("parseDescribeSubjectOutput", () => {
     containsPerson: false,
   };
 
+  /** `value` を Claude の応答の JSON 文字列にして検査する。言語の既定は、#464 より前からあるテストが前提にしている ja。 */
   const parse = (value: unknown, language: "ja" | "en" = "ja") => parseDescribeSubjectOutput({ text: JSON.stringify(value), language });
 
   it("装飾の割合を範囲に収める", () => {
@@ -161,6 +169,7 @@ describe("parseDescribeSubjectOutput", () => {
   });
 
   it("en の名前は英字だけの 3〜11 文字を通し、範囲外の長さ・空白・数字・記号・カタカナは throw する (#464)", () => {
+    /** 名前を `name` にした英語の応答を en で検査し、名前を返す。 */
     const parseEnglishName = (name: string) => parse({ ...output, name, encyclopediaText: "It keeps tea warm all morning. It hums softly when someone says thank you." }, "en").name;
     for (const name of ["Mugmon", "Mug", "Steamwhistl"]) {
       expect(parseEnglishName(name)).toBe(name);

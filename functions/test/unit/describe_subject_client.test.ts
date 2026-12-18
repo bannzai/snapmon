@@ -9,8 +9,11 @@ import { type DescribeSubjectOutput, describeSubjectSystemPrompt, type Generatio
 
 /** Claude の返す見本の応答 (見本の写真 01 の説明・装飾に、`name`・`encyclopediaText` を差し替えたもの)。 */
 function responseText({ name, encyclopediaText }: { name: string; encyclopediaText: string }): string {
-  const descriptions = JSON.parse(readFileSync(path.join(__dirname, "..", "fixtures", "calibration", "descriptions.json"), "utf8")) as Record<string, DescribeSubjectOutput>;
-  return JSON.stringify({ ...descriptions["01"], name, encyclopediaText });
+  return JSON.stringify({
+    ...(JSON.parse(readFileSync(path.join(__dirname, "..", "fixtures", "calibration", "descriptions.json"), "utf8")) as Record<string, DescribeSubjectOutput>)["01"],
+    name,
+    encyclopediaText,
+  });
 }
 
 /** `beta.messages.create` に渡された system を記録し、`text` を返す偽の client で、`language` の被写体の説明を作る。 */
