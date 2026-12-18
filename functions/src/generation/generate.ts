@@ -10,7 +10,23 @@ import { typesafeApiKey } from "../secrets";
 import { FUNCTIONS_SERVICE_ACCOUNT } from "../service_account";
 import { createProductionDependencies } from "./dependencies";
 import { type GenerationDependencies, GenerationRequestError, resumeGeneration, type ResumeTask, startGeneration } from "./pipeline";
+import type { GenerationLanguage } from "./prompts/describe_subject";
 import type { GenerationResult, MaskSource } from "./records";
+
+/**
+ * `generate` の data の `language` (アプリが画面に使っている言語の言語コード。例: `ja`・`en`・`es`) から、名前と図鑑の文章の言語を決める。
+ * `ja` (と `ja-JP` のような地域付き) は ja、それ以外の文字列はすべて en (DIRECTION.md「決めたこと」2026-12-18 の行)。
+ * 2026-12-18 より前のアプリは `language` を送らないため、無い時 (undefined・null) は今までどおり ja にする。文字列でない値は undefined を返す。
+ */
+export function generationLanguageOf(language: unknown): GenerationLanguage | undefined {
+  if (language === undefined || language === null) {
+    return "ja";
+  }
+  if (typeof language !== "string") {
+    return undefined;
+  }
+  return /^ja([-_]|$)/i.test(language) ? "ja" : "en";
+}
 
 /** 要求 ID の形 (クライアントが要求ごとに作る UUID)。 */
 const REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -18,11 +34,12 @@ const REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 /**
  * `generate` の受け取る data を検査し、生成を始める (callable の本体。テストは依存を差し替えて直接呼ぶ)。
  *
- * 受け取る data: `{ requestID: string (UUID), photoPath: string, maskPath?: string, maskSource?: "ios_subject" | "crop" | "none" }`。
+ * 受け取る data: `{ requestID: string (UUID), photoPath: string, maskPath?: string, maskSource?: "ios_subject" | "crop" | "none", language?: string }`。
  * `photoPath` は `users/{uid}/photos/{requestID}`、`maskPath` は `users/{uid}/masks/{requestID}` でなければならない
  * (Admin SDK は Storage の Rules を通らないため、他人の写真を読ませないようパスを本人と要求 ID に固定する)。
  * `maskSource` は `maskPath` を渡す時は `ios_subject` か `crop` を必ず渡し、渡さない時は省くか `none` にする
  * (2026-10-28 より前の端末は `maskPath` も `maskSource` も送らないため、どちらも無い呼び出しはマスク無しとして受け付ける)。
+ * `language` は名前と図鑑の文章の言語を決める言語コードで、扱いは `generationLanguageOf`。
  * 返す値: `GenerationResult`。1 日の上限・生成中のロックに当たる時は `resource-exhausted` / `failed-precondition` を投げる。
  * エラーの `details` は `{ reason }` (GenerationRequestError の code) で、uid ごとの上限 (`daily_limit_per_user`) の時は
  * `freeDailyGenerationLimit`・`generationTickets` (pipeline.ts の DailyLimitPerUserDetails) も入る。
@@ -32,11 +49,12 @@ export async function handleGenerateRequest(dependencies: GenerationDependencies
     throw new HttpsError("unauthenticated", "匿名ログインの後に呼んでください");
   }
   const uid = request.auth.uid;
-  const { requestID, photoPath, maskPath, maskSource } = (request.data ?? {}) as {
+  const { requestID, photoPath, maskPath, maskSource, language } = (request.data ?? {}) as {
     requestID?: unknown;
     photoPath?: unknown;
     maskPath?: unknown;
     maskSource?: unknown;
+    language?: unknown;
   };
   if (typeof requestID !== "string" || !REQUEST_ID_PATTERN.test(requestID)) {
     throw new HttpsError("invalid-argument", "requestID を UUID の文字列で渡してください");
@@ -51,6 +69,10 @@ export async function handleGenerateRequest(dependencies: GenerationDependencies
   if (hasMask ? maskSource !== "ios_subject" && maskSource !== "crop" : maskSource !== undefined && maskSource !== null && maskSource !== "none") {
     throw new HttpsError("invalid-argument", "maskSource は maskPath を渡す時は ios_subject か crop、渡さない時は none にしてください");
   }
+  const generationLanguage = generationLanguageOf(language);
+  if (!generationLanguage) {
+    throw new HttpsError("invalid-argument", "language は言語コードの文字列にしてください");
+  }
   try {
     return await startGeneration(dependencies, {
       uid,
@@ -58,6 +80,7 @@ export async function handleGenerateRequest(dependencies: GenerationDependencies
       photoPath,
       maskPath: hasMask ? maskPath : null,
       maskSource: hasMask ? (maskSource as MaskSource) : "none",
+      language: generationLanguage,
     });
   } catch (error) {
     if (error instanceof GenerationRequestError) {

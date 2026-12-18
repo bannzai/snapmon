@@ -5,7 +5,7 @@ import type { Timestamp } from "firebase-admin/firestore";
 
 import type { ClaudeUsage } from "./claude";
 import type { LearnsetEntry, MonsterStats } from "./monster_stats";
-import type { DescribeSubjectOutput, MonsterDecoration, SubjectDescription } from "./prompts/describe_subject";
+import type { DescribeSubjectOutput, GenerationLanguage, MonsterDecoration, SubjectDescription } from "./prompts/describe_subject";
 import type { ProposeElementOutput } from "./prompts/propose_element";
 import type { RejectionReason } from "./vision";
 
@@ -58,6 +58,11 @@ export interface GenerationRecord {
    * 生成が拒否・失敗・重複で終わってもチケットは戻さない (無料の回数と同じ扱い。DIRECTION.md「決めたこと」2026-11-07 の行)。
    */
   usedGenerationTicket?: boolean;
+  /**
+   * 名前と図鑑の文章を書く言語。受け付けた時に `generate` の data の `language` から決めて記録する (claude の段階は再試行のタスクからも
+   * 動き、要求の data を持たないため)。2026-12-18 より前のレコードには無く、ja と同じに扱う。
+   */
+  language?: GenerationLanguage;
   /** 終わった生成の要らなくなったファイル (pipeline.ts の deleteDiscardedFiles) を消し終えたか。消し残しは再試行のタスクが消す。 */
   filesDeleted?: boolean;
   /** rejected の理由。 */

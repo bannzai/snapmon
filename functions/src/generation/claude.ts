@@ -4,8 +4,9 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import {
   DESCRIBE_SUBJECT_OUTPUT_SCHEMA,
-  DESCRIBE_SUBJECT_SYSTEM_PROMPT,
   type DescribeSubjectOutput,
+  describeSubjectSystemPrompt,
+  type GenerationLanguage,
   parseDescribeSubjectOutput,
   type SubjectDescription,
 } from "./prompts/describe_subject";
@@ -37,8 +38,8 @@ export interface ClaudeUsage {
 /** Claude が安全上の理由で答えなかったこと (`stop_reason: refusal`) を表す。生成は拒否として終える。 */
 export class ClaudeRefusalError extends Error {}
 
-/** 被写体の説明を作る関数。テストではモックに差し替える。 */
-export type DescribeSubject = (cutoutJpeg: Buffer) => Promise<{ output: DescribeSubjectOutput; usage: ClaudeUsage }>;
+/** 被写体の説明を作る関数。`language` は名前と図鑑の文章の言語。テストではモックに差し替える。 */
+export type DescribeSubject = (input: { cutoutJpeg: Buffer; language: GenerationLanguage }) => Promise<{ output: DescribeSubjectOutput; usage: ClaudeUsage }>;
 
 /** 新しい属性を提案させる関数。テストではモックに差し替える。 */
 export type ProposeElement = (input: {
@@ -83,17 +84,17 @@ async function createStructuredMessage({
 
 /** 被写体の説明を作る関数を作る。 */
 export function createDescribeSubject(getClient: () => Anthropic): DescribeSubject {
-  return async (cutoutJpeg) => {
+  return async ({ cutoutJpeg, language }) => {
     const { text, usage } = await createStructuredMessage({
       client: getClient(),
-      system: DESCRIBE_SUBJECT_SYSTEM_PROMPT,
+      system: describeSubjectSystemPrompt(language),
       schema: DESCRIBE_SUBJECT_OUTPUT_SCHEMA,
       content: [
         { type: "image", source: { type: "base64", media_type: "image/jpeg", data: cutoutJpeg.toString("base64") } },
         { type: "text", text: "この被写体について JSON を返してください。" },
       ],
     });
-    return { output: parseDescribeSubjectOutput(text), usage };
+    return { output: parseDescribeSubjectOutput({ text, language }), usage };
   };
 }
 

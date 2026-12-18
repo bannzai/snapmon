@@ -38,7 +38,7 @@ import {
   individualValuesFromDescription,
   selectElementTypeIDs,
 } from "./monster_stats";
-import { DECORATION_VERSION } from "./prompts/describe_subject";
+import { DECORATION_VERSION, type GenerationLanguage } from "./prompts/describe_subject";
 import { boundedProposedSpecialEffectPower, PROPOSED_MOVE_TIERS, proposalRangeViolation } from "./prompts/propose_element";
 import {
   canonicalDescriptionText,
@@ -266,7 +266,8 @@ export async function startGeneration(
     photoPath,
     maskPath,
     maskSource,
-  }: { uid: string; requestID: string; photoPath: string; maskPath: string | null; maskSource: MaskSource },
+    language,
+  }: { uid: string; requestID: string; photoPath: string; maskPath: string | null; maskSource: MaskSource; language: GenerationLanguage },
 ): Promise<GenerationResult> {
   const { firestore, bucket } = dependencies;
   const document = generationDocument({ firestore, uid, requestID });
@@ -364,6 +365,7 @@ export async function startGeneration(
       photoPath,
       maskPath,
       maskSource,
+      language,
       inputKey,
       leaseExpiresAt,
       leaseToken,
@@ -822,7 +824,8 @@ async function runClaudeStage(
   const cutoutJpeg = await flattenCutoutForDescription(await downloadFile(dependencies.bucket, record.cutoutPath!));
   const claudeUsages = [...(record.claudeUsages ?? [])];
   for (let attempt = 1; attempt <= DESCRIBE_SUBJECT_MAXIMUM_ATTEMPTS; attempt++) {
-    const { output, usage } = await dependencies.describeSubject(cutoutJpeg);
+    // 言語の無いレコードは、言語を記録する前 (2026-12-18 より前) に受け付けた生成で、その頃は日本語だけで生成していたため ja にする
+    const { output, usage } = await dependencies.describeSubject({ cutoutJpeg, language: record.language ?? "ja" });
     claudeUsages.push(usage);
     // 照らすのは利用者に見せる名前と図鑑の文章だけ (被写体の説明は画面に出さず、ワイングラスのような被写体の名前で止めないため)
     const violation = findModerationViolation(`${output.name}\n${output.encyclopediaText}`);

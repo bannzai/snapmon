@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -7,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../features/capture/monster_generator.dart';
+import '../l10n/l10n.dart';
 import 'session.dart';
 
 // 生成の呼び出し (functions/src/generation/generate.ts の generate) と、その途中の段階の読み出し。
@@ -58,6 +60,31 @@ Future<void> uploadGenerationMaskWithFirebase({
       .putData(mask, SettableMetadata(contentType: 'image/png'));
 }
 
+/// 端末・ブラウザの優先言語 [preferredLocales] から、画面に使う言語 ([resolveAppLocale]。`lib/app.dart` の
+/// MaterialApp と同じ選び方) の言語コードを返す。generate に渡し、サーバーが名前と図鑑の文章の言語を決める
+/// (`ja` なら日本語、それ以外は英語。functions/src/generation/generate.ts の `generationLanguageOf`)。
+String generationLanguageCode({required List<Locale> preferredLocales}) =>
+    resolveAppLocale(
+      preferredLocales: preferredLocales,
+      supportedLocales: AppLocalizations.supportedLocales,
+    ).languageCode;
+
+/// generate に渡す data (形は functions/src/generation/generate.ts の handleGenerateRequest)。
+/// `language` は端末・ブラウザの優先言語 [preferredLocales] から [generationLanguageCode] で決める。
+Map<String, Object> generateCallableData({
+  required String uid,
+  required String requestID,
+  required GenerationMaskSource maskSource,
+  required List<Locale> preferredLocales,
+}) => {
+  'requestID': requestID,
+  'photoPath': 'users/$uid/photos/$requestID',
+  if (maskSource != GenerationMaskSource.none)
+    'maskPath': 'users/$uid/masks/$requestID',
+  'maskSource': maskSource.sourceName,
+  'language': generationLanguageCode(preferredLocales: preferredLocales),
+};
+
 /// generate を呼んで結果を返す ([MonsterGenerator.requestGeneration])。[maskSource] が [GenerationMaskSource.none] でなければ、
 /// [uploadGenerationMaskWithFirebase] で置いたマスクのパスも渡す。呼んでいる間は生成のレコードの段階を
 /// [onCompletedStage] に渡す。callable が待ち時間を過ぎたら、生成のレコードが処理中でなくなるのを待って、その結果を返す。
@@ -86,13 +113,14 @@ Future<GenerationResult> requestGenerationWithFirebase({
           'generate',
           options: HttpsCallableOptions(timeout: _generateCallableTimeout),
         )
-        .call<Object?>({
-          'requestID': requestID,
-          'photoPath': 'users/$uid/photos/$requestID',
-          if (maskSource != GenerationMaskSource.none)
-            'maskPath': 'users/$uid/masks/$requestID',
-          'maskSource': maskSource.sourceName,
-        });
+        .call<Object?>(
+          generateCallableData(
+            uid: uid,
+            requestID: requestID,
+            maskSource: maskSource,
+            preferredLocales: PlatformDispatcher.instance.locales,
+          ),
+        );
     return GenerationResult.fromJson(
       json: Map<String, dynamic>.from(result.data! as Map<Object?, Object?>),
     );
