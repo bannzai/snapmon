@@ -10,7 +10,7 @@ import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { DescribeSubject, ProposeElement } from "../../src/generation/claude";
-import { handleGenerateRequest } from "../../src/generation/generate";
+import { generationLanguageOf, handleGenerateRequest } from "../../src/generation/generate";
 import { type AskJev, type JevQuestion, type JevResponse, JevUnavailableError } from "../../src/generation/jev";
 import type { Master } from "../../src/generation/master";
 import {
@@ -22,7 +22,7 @@ import {
   resumeGeneration,
   type ResumeTask,
 } from "../../src/generation/pipeline";
-import type { DescribeSubjectOutput } from "../../src/generation/prompts/describe_subject";
+import type { DescribeSubjectOutput, GenerationLanguage } from "../../src/generation/prompts/describe_subject";
 import type { GenerationRecord, MonsterDocument } from "../../src/generation/records";
 import type { AnnotateImage, VisionAnnotation } from "../../src/generation/vision";
 
@@ -72,6 +72,8 @@ interface Mocks {
   calls: { vision: number; describe: number; propose: number; jev: Record<string, number> };
   dependencies: GenerationDependencies;
   enqueued: (ResumeTask & { delaySeconds: number })[];
+  /** Claude のモックに渡された名前と図鑑の文章の言語 (呼ばれた順)。 */
+  describeLanguages: GenerationLanguage[];
 }
 
 /** Jev のモックの答え方。 */
@@ -87,11 +89,14 @@ interface JevBehavior {
 function createMocks({
   vision = { safeSearchAnnotation: { adult: "VERY_UNLIKELY", violence: "VERY_UNLIKELY", racy: "VERY_UNLIKELY" }, labelAnnotations: [{ description: "Mug", score: 0.9 }] },
   description = descriptions["01"],
+  describeOutputs = [],
   jev = {},
   describeFailureCount = 0,
 }: {
   vision?: VisionAnnotation;
   description?: DescribeSubjectOutput;
+  /** Claude のモックが n 回目 (一時的なエラーで落とした回を除く) に返す応答。無い回は `description` を返す。 */
+  describeOutputs?: DescribeSubjectOutput[];
   jev?: Partial<JevBehavior>;
   /** Claude のモックが最初の何回を一時的なエラーで落とすか。 */
   describeFailureCount?: number;
@@ -104,16 +109,18 @@ function createMocks({
   };
   const calls: Mocks["calls"] = { vision: 0, describe: 0, propose: 0, jev: {} };
   const enqueued: Mocks["enqueued"] = [];
+  const describeLanguages: Mocks["describeLanguages"] = [];
   const annotateImage: AnnotateImage = async () => {
     calls.vision++;
     return vision;
   };
-  const describeSubject: DescribeSubject = async () => {
+  const describeSubject: DescribeSubject = async ({ language }) => {
     calls.describe++;
+    describeLanguages.push(language);
     if (calls.describe <= describeFailureCount) {
       throw new Error("モックの Claude の一時的なエラー");
     }
-    return { output: description, usage: { inputTokens: 1500, outputTokens: 700 } };
+    return { output: describeOutputs[calls.describe - describeFailureCount - 1] ?? description, usage: { inputTokens: 1500, outputTokens: 700 } };
   };
   const proposeElement: ProposeElement = async () => {
     calls.propose++;
@@ -158,6 +165,7 @@ function createMocks({
   return {
     calls,
     enqueued,
+    describeLanguages,
     jevBehavior,
     dependencies: {
       firestore,
@@ -508,6 +516,95 @@ describe("generate", () => {
     }
   });
 
+  describe("名前と図鑑の文章の言語 (#464)", () => {
+    /** 見本の英語の応答 (説明は日本語のまま、名前と図鑑の文章だけ英語)。 */
+    const englishOutput: DescribeSubjectOutput = {
+      ...descriptions["01"],
+      name: "Mugmon",
+      encyclopediaText: "It keeps tea warm all morning. It hums softly whenever someone says thank you.",
+    };
+
+    it("generationLanguageOf は ja と地域付きの ja を ja、ほかの言語コードを en、言語の無い要求を ja にし、文字列でない値は undefined を返す", () => {
+      expect(generationLanguageOf("ja")).toBe("ja");
+      expect(generationLanguageOf("ja-JP")).toBe("ja");
+      expect(generationLanguageOf("JA_jp")).toBe("ja");
+      expect(generationLanguageOf(undefined)).toBe("ja");
+      expect(generationLanguageOf(null)).toBe("ja");
+      for (const language of ["en", "en-US", "es", "zh-Hant", "jam", ""]) {
+        expect(generationLanguageOf(language), language).toBe("en");
+      }
+      expect(generationLanguageOf(1)).toBeUndefined();
+      expect(generationLanguageOf(["ja"])).toBeUndefined();
+    });
+
+    it("英語の端末 (en) とそれ以外の言語 (es) の要求は en で生成し、英語の名前と図鑑の文章を生まれたモンスターに保存する", async () => {
+      for (const [uid, language] of [["alice", "en"], ["bob", "es"]] as const) {
+        const mocks = createMocks({ description: englishOutput });
+        const data = await uploadPhoto({ uid, photo: photoFixture("01") });
+        const result = await handleGenerateRequest(mocks.dependencies, signedInRequest({ uid, data: { ...data, language } }));
+        expect(result.status).toBe("saved");
+        expect(mocks.describeLanguages).toEqual(["en"]);
+        expect((await generationRecord({ uid, requestID: data.requestID })).language).toBe("en");
+        const monster = (await firestore.doc(`users/${uid}/monsters/${result.monsterID}`).get()).data() as MonsterDocument;
+        expect(monster.definition.name).toBe("Mugmon");
+        expect(monster.definition.encyclopediaText).toBe("It keeps tea warm all morning. It hums softly whenever someone says thank you.");
+        // 被写体の説明は日本語のまま (Jev の閾値を日本語の説明で実測しているため)
+        expect(monster.subjectDescription.what).toBe(descriptions["01"].description.what);
+      }
+    });
+
+    it("ja の要求と、言語を送らない古いアプリの要求は今までどおり ja で生成する", async () => {
+      for (const data of [{ ...(await uploadPhoto({ uid: "alice", photo: photoFixture("01") })), language: "ja" }, await uploadPhoto({ uid: "bob", photo: photoFixture("01") })]) {
+        const uid = data.photoPath.split("/")[1];
+        const mocks = createMocks();
+        expect((await handleGenerateRequest(mocks.dependencies, signedInRequest({ uid, data }))).status).toBe("saved");
+        expect(mocks.describeLanguages).toEqual(["ja"]);
+        expect((await generationRecord({ uid, requestID: data.requestID })).language).toBe("ja");
+      }
+    });
+
+    it("言語が文字列でない要求は invalid-argument にする", async () => {
+      const data = await uploadPhoto({ uid: "alice", photo: photoFixture("01") });
+      await expect(handleGenerateRequest(createMocks().dependencies, signedInRequest({ uid: "alice", data: { ...data, language: 1 } }))).rejects.toMatchObject({ code: "invalid-argument" });
+    });
+
+    it("2026-12-18 より前に受け付けた言語の無いレコードを再試行で進める時は ja で生成する", async () => {
+      const mocks = createMocks({ describeFailureCount: 1 });
+      const data = await uploadPhoto({ uid: "alice", photo: photoFixture("01") });
+      expect((await handleGenerateRequest(mocks.dependencies, signedInRequest({ uid: "alice", data: { ...data, language: "en" } }))).status).toBe("processing");
+      await firestore.doc(`users/alice/generations/${data.requestID}`).update({ language: FieldValue.delete() });
+      expect((await resumeGeneration(mocks.dependencies, { uid: "alice", requestID: data.requestID, purpose: "lease" })).status).toBe("saved");
+      expect(mocks.describeLanguages).toEqual(["en", "ja"]);
+    });
+
+    it("Claude の一時的なエラーの後に再試行のタスクで進める時も、受け付けた時の言語 (en) で生成する", async () => {
+      const mocks = createMocks({ description: englishOutput, describeFailureCount: 1 });
+      const data = await uploadPhoto({ uid: "alice", photo: photoFixture("01") });
+      expect((await handleGenerateRequest(mocks.dependencies, signedInRequest({ uid: "alice", data: { ...data, language: "en" } }))).status).toBe("processing");
+      expect((await resumeGeneration(mocks.dependencies, { uid: "alice", requestID: data.requestID, purpose: "lease" })).status).toBe("saved");
+      expect(mocks.describeLanguages).toEqual(["en", "en"]);
+    });
+
+    it("英語の名前・文章に禁止語があれば作り直させ、2 回とも禁止語なら inappropriate_text で拒否する", async () => {
+      const bannedOutput: DescribeSubjectOutput = { ...englishOutput, encyclopediaText: "It drinks beer after it kills the dust." };
+      const rejectedMocks = createMocks({ describeOutputs: [bannedOutput, bannedOutput] });
+      const rejectedData = await uploadPhoto({ uid: "alice", photo: photoFixture("01") });
+      expect(await handleGenerateRequest(rejectedMocks.dependencies, signedInRequest({ uid: "alice", data: { ...rejectedData, language: "en" } }))).toMatchObject({
+        status: "rejected",
+        rejectionReason: "inappropriate_text",
+      });
+      expect(rejectedMocks.describeLanguages).toEqual(["en", "en"]);
+      expect(rejectedMocks.calls.jev).toEqual({});
+
+      const retriedMocks = createMocks({ describeOutputs: [{ ...englishOutput, name: "Pikachu" }, englishOutput] });
+      const retriedData = await uploadPhoto({ uid: "bob", photo: photoFixture("01") });
+      const saved = await handleGenerateRequest(retriedMocks.dependencies, signedInRequest({ uid: "bob", data: { ...retriedData, language: "en" } }));
+      expect(saved.status).toBe("saved");
+      expect(retriedMocks.calls.describe).toBe(2);
+      expect(((await firestore.doc(`users/bob/monsters/${saved.monsterID}`).get()).data() as MonsterDocument).definition.name).toBe("Mugmon");
+    });
+  });
+
   it("Jev が答えない時は pending_judge で保存し、再試行で続きから完了する (Claude を呼び直さない)", async () => {
     const mocks = createMocks({ jev: { unavailableFor: new Set(["judge"]) } });
     const data = await uploadPhoto({ uid: "alice", photo: photoFixture("01") });
@@ -567,10 +664,10 @@ describe("generate", () => {
     const mocks = createMocks({ description: { ...descriptions["01"], containsPerson: true } });
     const data = await uploadPhoto({ uid: "alice", photo: photoFixture("01") });
     const describe = mocks.dependencies.describeSubject;
-    mocks.dependencies.describeSubject = async (cutout) => {
+    mocks.dependencies.describeSubject = async (input) => {
       // Claude の応答を待っている間に、引き継いだ実行が保存まで済ませた状態を作る
       await firestore.doc(`users/alice/generations/${data.requestID}`).update({ leaseToken: "taken-over", status: "saved" });
-      return describe(cutout);
+      return describe(input);
     };
     const result = await handleGenerateRequest(mocks.dependencies, signedInRequest({ uid: "alice", data }));
     expect(result.status).toBe("saved");

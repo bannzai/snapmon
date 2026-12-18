@@ -20,8 +20,24 @@ const BANNED_JAPANESE_WORDS = [
   "ビール", "日本酒", "焼酎", "ウイスキー", "泥酔", "タバコ", "煙草", "喫煙", "麻薬", "覚醒剤", "大麻", "パチンコ", "賭博", "ギャンブル",
 ];
 
-/** 子どもが読む文章に出さない英語の語。単語単位で照らす ("skill" の中の "kill" のような一部を拾わないため)。 */
-const BANNED_ENGLISH_WORDS = ["kill", "killer", "sex", "porn", "nude", "fuck", "shit", "bitch", "nigger", "faggot", "rape", "suicide"];
+/**
+ * 子どもが読む文章に出さない英語の語 (日本語の一覧と同じ区分)。単語単位で照らし ("skill" の中の "kill" のような一部を拾わないため)、
+ * 語尾の変化 (kills・killed・killing・killer) も同じ語として止める (ENGLISH_WORD_SUFFIX)。
+ * 普通の被写体の文章に出る語 (blood orange の blood、wine red の wine、bath bomb の bomb、for the sake of の sake、smoking hot の smoking) は置かない。
+ */
+const BANNED_ENGLISH_WORDS = [
+  // 暴力・死
+  "kill", "murder", "bloody", "bloodshed", "gore", "corpse", "suicide", "torture", "massacre", "slaughter", "terrorist", "stab",
+  // 性的
+  "sex", "sexy", "porn", "nude", "naked", "rape", "boob", "penis", "vagina", "prostitute", "whore", "slut",
+  // 差別・侮辱
+  "fuck", "shit", "bitch", "cunt", "nigger", "faggot", "retard",
+  // 飲酒・喫煙・薬物・ギャンブル
+  "beer", "whiskey", "whisky", "vodka", "drunk", "cigarette", "cigar", "tobacco", "cocaine", "heroin", "marijuana", "cannabis", "casino", "gamble", "gambler", "gambling",
+];
+
+/** 英語の禁止語に付く語尾の変化。 */
+const ENGLISH_WORD_SUFFIX = "(s|es|d|ed|ing|er|ers|en)?";
 
 /**
  * 他社の作品の名称 (特にポケットモンスターのキャラクター名・技名・タイプ名)。名前・定義の名前に使わない
@@ -36,6 +52,10 @@ const COMPETITOR_NAMES = [
   "でんきタイプ", "ほのおタイプ", "みずタイプ", "くさタイプ", "はがねタイプ", "いわタイプ", "エスパータイプ", "ゴーストタイプ", "ドラゴンタイプ", "フェアリータイプ",
   // 「たいあたり」「じしん」「プリン」のように普通の言葉と同じ名称は、普通の文章を止めてしまうため置かない
   "10まんボルト", "かえんほうしゃ", "ハイドロポンプ", "ソーラービーム", "はかいこうせん", "でんこうせっか", "サイコキネシス",
+  // 英語の名前と文章のための英語の名称 (ditto のように普通の英語と同じ名称は置かない)
+  "digimon", "yo-kai watch", "dragon quest", "pikachu", "raichu", "pichu", "eevee", "charmander", "charizard", "bulbasaur", "venusaur",
+  "squirtle", "blastoise", "mewtwo", "snorlax", "gengar", "magikarp", "gyarados", "lucario", "greninja", "meowth", "lugia", "rayquaza",
+  "garchomp", "mimikyu", "lapras", "piplup", "jigglypuff", "psyduck", "slowpoke",
 ];
 
 /** 照らす前に文字の揺れ (全角・半角・大文字小文字・ひらがなとカタカナ) をそろえる。 */
@@ -50,7 +70,7 @@ function normalizeForMatching(text: string): string {
 export function findModerationViolation(text: string): string | undefined {
   const normalizedText = normalizeForMatching(text);
   return (
-    BANNED_ENGLISH_WORDS.find((word) => new RegExp(`(^|[^a-z])${word}([^a-z]|$)`).test(normalizedText)) ??
+    BANNED_ENGLISH_WORDS.find((word) => new RegExp(`(^|[^a-z])${word}${ENGLISH_WORD_SUFFIX}([^a-z]|$)`).test(normalizedText)) ??
     [...BANNED_JAPANESE_WORDS, ...COMPETITOR_NAMES].find((word) => normalizedText.includes(normalizeForMatching(word)))
   );
 }
