@@ -564,8 +564,9 @@ describe("generate", () => {
     });
 
     it("言語が文字列でない要求は invalid-argument にする", async () => {
-      const data = await uploadPhoto({ uid: "alice", photo: photoFixture("01") });
-      await expect(handleGenerateRequest(createMocks().dependencies, signedInRequest({ uid: "alice", data: { ...data, language: 1 } }))).rejects.toMatchObject({ code: "invalid-argument" });
+      await expect(
+        handleGenerateRequest(createMocks().dependencies, signedInRequest({ uid: "alice", data: { ...(await uploadPhoto({ uid: "alice", photo: photoFixture("01") })), language: 1 } })),
+      ).rejects.toMatchObject({ code: "invalid-argument" });
     });
 
     it("2026-12-18 より前に受け付けた言語の無いレコードを再試行で進める時は ja で生成する", async () => {
@@ -588,8 +589,9 @@ describe("generate", () => {
     it("英語の名前・文章に禁止語があれば作り直させ、2 回とも禁止語なら inappropriate_text で拒否する", async () => {
       const bannedOutput: DescribeSubjectOutput = { ...englishOutput, encyclopediaText: "It drinks beer after it kills the dust." };
       const rejectedMocks = createMocks({ describeOutputs: [bannedOutput, bannedOutput] });
-      const rejectedData = await uploadPhoto({ uid: "alice", photo: photoFixture("01") });
-      expect(await handleGenerateRequest(rejectedMocks.dependencies, signedInRequest({ uid: "alice", data: { ...rejectedData, language: "en" } }))).toMatchObject({
+      expect(
+        await handleGenerateRequest(rejectedMocks.dependencies, signedInRequest({ uid: "alice", data: { ...(await uploadPhoto({ uid: "alice", photo: photoFixture("01") })), language: "en" } })),
+      ).toMatchObject({
         status: "rejected",
         rejectionReason: "inappropriate_text",
       });
@@ -597,8 +599,7 @@ describe("generate", () => {
       expect(rejectedMocks.calls.jev).toEqual({});
 
       const retriedMocks = createMocks({ describeOutputs: [{ ...englishOutput, name: "Pikachu" }, englishOutput] });
-      const retriedData = await uploadPhoto({ uid: "bob", photo: photoFixture("01") });
-      const saved = await handleGenerateRequest(retriedMocks.dependencies, signedInRequest({ uid: "bob", data: { ...retriedData, language: "en" } }));
+      const saved = await handleGenerateRequest(retriedMocks.dependencies, signedInRequest({ uid: "bob", data: { ...(await uploadPhoto({ uid: "bob", photo: photoFixture("01") })), language: "en" } }));
       expect(saved.status).toBe("saved");
       expect(retriedMocks.calls.describe).toBe(2);
       expect(((await firestore.doc(`users/bob/monsters/${saved.monsterID}`).get()).data() as MonsterDocument).definition.name).toBe("Mugmon");

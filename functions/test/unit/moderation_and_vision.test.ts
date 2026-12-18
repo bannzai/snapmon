@@ -1,8 +1,8 @@
+import { createHash } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
 import { findModerationViolation } from "../../src/generation/moderation";
-import { createHash } from "node:crypto";
-
 import { describeSubjectSystemPrompt, parseDescribeSubjectOutput } from "../../src/generation/prompts/describe_subject";
 import { proposalRangeViolation } from "../../src/generation/prompts/propose_element";
 import { visionDetectsFace, visionRejectionLogFields, visionRejectionReason } from "../../src/generation/vision";
@@ -34,12 +34,13 @@ describe("findModerationViolation", () => {
     expect(findModerationViolation("A lucky gambler of the kitchen.")).toBe("gambler");
     expect(findModerationViolation("Looks like Pikachu with a lid.")).toBe("pikachu");
     expect(findModerationViolation("A cousin of Charizard.")).toBe("charizard");
+    expect(findModerationViolation("It hides heroin in its lid.")).toBe("heroin");
   });
 
   it("英語の普通の語の一部や、普通の被写体に出る語 (skill・skillet・heroine・stable・blood orange・wine red・bath bomb) は止めない", () => {
     expect(
       findModerationViolation(
-        "Skilleton\nThis skillet hero keeps a stable stance. Its blood orange shell and wine red handle glow like a bath bomb, a true heroine.",
+        "Skilleton\nThis skillet hero keeps a stable stance. Its blood orange shell and wine red handle glow like a bath bomb, a true heroine. Two brave heroines guard the shelf.",
       ),
     ).toBeUndefined();
   });
@@ -138,6 +139,15 @@ describe("parseDescribeSubjectOutput", () => {
 
   it("装飾の割合を範囲に収める", () => {
     expect(parse(output).decoration).toMatchObject({ eyeCenterX: 1, eyeCenterY: 0, eyeScale: 0.3 });
+  });
+
+  it("ja の名前は 2〜9 文字を通し、1 文字と 10 文字で throw する", () => {
+    for (const name of ["アオ", "アイウエオカキクケ"]) {
+      expect(parse({ ...output, name }).name).toBe(name);
+    }
+    for (const name of ["ア", "アイウエオカキクケコ"]) {
+      expect(() => parse({ ...output, name }), name).toThrow();
+    }
   });
 
   it("名前の長さと色の形式が範囲外なら throw する", () => {

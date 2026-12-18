@@ -33,11 +33,17 @@ const BANNED_ENGLISH_WORDS = [
   // 差別・侮辱
   "fuck", "shit", "bitch", "cunt", "nigger", "faggot", "retard",
   // 飲酒・喫煙・薬物・ギャンブル
-  "beer", "whiskey", "whisky", "vodka", "drunk", "cigarette", "cigar", "tobacco", "cocaine", "heroin", "marijuana", "cannabis", "casino", "gamble", "gambler", "gambling",
+  "beer", "whiskey", "whisky", "vodka", "drunk", "cigarette", "cigar", "tobacco", "cocaine", "marijuana", "cannabis", "casino", "gamble", "gambler", "gambling",
 ];
 
 /** 英語の禁止語に付く語尾の変化。 */
 const ENGLISH_WORD_SUFFIX = "(s|es|d|ed|ing|er|ers|en)?";
+
+/**
+ * 語尾の変化を付けずに照らす英語の禁止語 (付けると普通の語と重なる語。heroin に es を付けると heroines (heroine の複数形) を止めるため)。
+ * 複数形の s だけは付けて照らす。
+ */
+const BANNED_ENGLISH_WORDS_WITHOUT_SUFFIX = ["heroin"];
 
 /**
  * 他社の作品の名称 (特にポケットモンスターのキャラクター名・技名・タイプ名)。名前・定義の名前に使わない
@@ -71,6 +77,7 @@ export function findModerationViolation(text: string): string | undefined {
   const normalizedText = normalizeForMatching(text);
   return (
     BANNED_ENGLISH_WORDS.find((word) => new RegExp(`(^|[^a-z])${word}${ENGLISH_WORD_SUFFIX}([^a-z]|$)`).test(normalizedText)) ??
+    BANNED_ENGLISH_WORDS_WITHOUT_SUFFIX.find((word) => new RegExp(`(^|[^a-z])${word}s?([^a-z]|$)`).test(normalizedText)) ??
     [...BANNED_JAPANESE_WORDS, ...COMPETITOR_NAMES].find((word) => normalizedText.includes(normalizeForMatching(word)))
   );
 }
