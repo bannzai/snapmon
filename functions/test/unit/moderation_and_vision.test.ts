@@ -42,12 +42,16 @@ describe("findModerationViolation", () => {
     expect(findModerationViolation("It gambled away.")).toBe("gamble");
     expect(findModerationViolation("It was beaten by sexes.")).toBe("sex");
     expect(findModerationViolation("Two drunken mugs.")).toBe("drunk");
+    // 語尾を足すと綴りが変わる活用形 (子音を重ねる・末尾の e を落とす)
+    for (const text of ["It is stabbing bugs.", "It stabbed the dust.", "It is torturing the dust.", "It keeps massacring crumbs."]) {
+      expect(findModerationViolation(text), text).toBeDefined();
+    }
   });
 
   it("英語の普通の語の一部や、普通の被写体に出る語 (skill・skillet・heroine・stable・blood orange・wine red・bath bomb) は止めない", () => {
     expect(
       findModerationViolation(
-        "Skilleton\nThis skillet hero keeps a stable stance. Its blood orange shell and wine red handle glow like a bath bomb, a true heroine. Two brave heroines guard the shelf.",
+        "Skilleton\nThis skillet hero keeps a stable stance. Its blood orange shell and wine red handle glow like a bath bomb, a true heroine. Two brave heroines guard the shelf. This slowpoke enjoys sunny naps.",
       ),
     ).toBeUndefined();
   });

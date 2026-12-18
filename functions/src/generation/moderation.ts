@@ -34,6 +34,8 @@ const BANNED_ENGLISH_WORDS = [
   "fuck", "shit", "bitch", "cunt", "nigger", "faggot", "retard",
   // 飲酒・喫煙・薬物・ギャンブル
   "beer", "whiskey", "whisky", "vodka", "drunk", "cigarette", "cigar", "tobacco", "cocaine", "marijuana", "cannabis", "casino", "gamble", "gambler", "gambling",
+  // 語尾を足すと綴りが変わる活用形 (子音を重ねる・末尾の e を落とす)。ENGLISH_WORD_SUFFIX の単純な連結では拾えないため、そのまま置く
+  "stabbing", "stabbed", "stabber", "torturing", "torturer", "massacring", "raping", "rapist", "goring",
 ];
 
 /** 英語の禁止語に付く語尾の変化。 */
@@ -58,10 +60,10 @@ const COMPETITOR_NAMES = [
   "でんきタイプ", "ほのおタイプ", "みずタイプ", "くさタイプ", "はがねタイプ", "いわタイプ", "エスパータイプ", "ゴーストタイプ", "ドラゴンタイプ", "フェアリータイプ",
   // 「たいあたり」「じしん」「プリン」のように普通の言葉と同じ名称は、普通の文章を止めてしまうため置かない
   "10まんボルト", "かえんほうしゃ", "ハイドロポンプ", "ソーラービーム", "はかいこうせん", "でんこうせっか", "サイコキネシス",
-  // 英語の名前と文章のための英語の名称 (ditto のように普通の英語と同じ名称は置かない)
+  // 英語の名前と文章のための英語の名称 (ditto・slowpoke のように普通の英語と同じ名称は置かない)
   "digimon", "yo-kai watch", "dragon quest", "pikachu", "raichu", "pichu", "eevee", "charmander", "charizard", "bulbasaur", "venusaur",
   "squirtle", "blastoise", "mewtwo", "snorlax", "gengar", "magikarp", "gyarados", "lucario", "greninja", "meowth", "lugia", "rayquaza",
-  "garchomp", "mimikyu", "lapras", "piplup", "jigglypuff", "psyduck", "slowpoke",
+  "garchomp", "mimikyu", "lapras", "piplup", "jigglypuff", "psyduck",
 ];
 
 /** 照らす前に文字の揺れ (全角・半角・大文字小文字・ひらがなとカタカナ) をそろえる。 */
