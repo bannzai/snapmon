@@ -117,7 +117,7 @@ app-icons:
 # App Store のスクリーンショットを fastlane/screenshots/{ja,en-US}/ に、Google Play のスクリーンショットとフィーチャーグラフィックを
 # fastlane/metadata/android/{ja-JP,en-US}/images/ に書き出す (store_screenshots/generate_store_screenshots_test.dart)。
 # STORE_SCREENSHOT_LANGUAGES=ja STORE_SCREENSHOT_DEVICES=iphone69 STORE_SCREENSHOT_PAGES=capture のように絞れる。
-# 開発用の Mac では実行せず、.github/workflows/store-screenshots.yml が GitHub Actions で実行して成果物に残す
+# GitHub Actions では .github/workflows/store-screenshots.yml が実行して成果物に残す
 .PHONY: screenshots
 screenshots:
 	flutter pub get
