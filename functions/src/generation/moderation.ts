@@ -27,7 +27,7 @@ const BANNED_JAPANESE_WORDS = [
  */
 const BANNED_ENGLISH_WORDS = [
   // 暴力・死
-  "kill", "murder", "bloody", "bloodshed", "gore", "corpse", "suicide", "torture", "massacre", "slaughter", "terrorist", "stab",
+  "kill", "bloody", "bloodshed", "gore", "corpse", "suicide", "torture", "massacre", "slaughter", "terrorist", "stab",
   // 性的
   "sex", "sexy", "porn", "nude", "naked", "rape", "boob", "penis", "vagina", "prostitute", "whore", "slut",
   // 差別・侮辱
@@ -63,7 +63,7 @@ const COMPETITOR_NAMES = [
   // 英語の名前と文章のための英語の名称 (ditto・slowpoke のように普通の英語と同じ名称は置かない)
   "digimon", "yo-kai watch", "dragon quest", "pikachu", "raichu", "pichu", "eevee", "charmander", "charizard", "bulbasaur", "venusaur",
   "squirtle", "blastoise", "mewtwo", "snorlax", "gengar", "magikarp", "gyarados", "lucario", "greninja", "meowth", "lugia", "rayquaza",
-  "garchomp", "mimikyu", "lapras", "piplup", "jigglypuff", "psyduck",
+  "garchomp", "mimikyu", "lapras", "piplup", "jigglypuff",
 ];
 
 /** 照らす前に文字の揺れ (全角・半角・大文字小文字・ひらがなとカタカナ) をそろえる。 */
@@ -78,7 +78,7 @@ function normalizeForMatching(text: string): string {
 export function findModerationViolation(text: string): string | undefined {
   const normalizedText = normalizeForMatching(text);
   return (
-    BANNED_ENGLISH_WORDS.find((word) => new RegExp(`(^|[^a-z])${word}${ENGLISH_WORD_SUFFIX}([^a-z]|$)`).test(normalizedText)) ??
+    BANNED_ENGLISH_WORDS.find((word) => new RegExp(`${word}${ENGLISH_WORD_SUFFIX}([^a-z]|$)`).test(normalizedText)) ??
     BANNED_ENGLISH_WORDS_WITHOUT_SUFFIX.find((word) => new RegExp(`(^|[^a-z])${word}s?([^a-z]|$)`).test(normalizedText)) ??
     [...BANNED_JAPANESE_WORDS, ...COMPETITOR_NAMES].find((word) => normalizedText.includes(normalizeForMatching(word)))
   );
