@@ -837,8 +837,9 @@ void main() {
         expect(titleEvents.map((logged) => logged.event), [
           AnalyticsEvent.titleShown,
           AnalyticsEvent.titleAction,
+          AnalyticsEvent.albumPhotoPick,
         ]);
-        expect(titleEvents.last.parameters, {'action': 'album'});
+        expect(titleEvents[1].parameters, {'action': 'album'});
 
         await tester.tap(find.text('手持ちに入れる'));
         await tester.pumpAndSettle();
@@ -1748,10 +1749,10 @@ void main() {
       // AI 生成の開示は利用規約・プライバシーポリシー・ストアの説明文で行い、画面には出さない
       expect(find.textContaining('AI が'), findsNothing);
       expect(generationCalls.uploadedRequestIDs, ['request-1']);
-      expect(
-        generationCalls.loggedEvents.single.event,
+      expect(generationCalls.loggedEvents.map((logged) => logged.event), [
+        AnalyticsEvent.albumPhotoPick,
         AnalyticsEvent.monsterGenerated,
-      );
+      ]);
       expect(dexStore.monsters.map((monster) => monster.definition.id), [
         sampleData.monsters.first.definition.id,
         bornMonster.id,
