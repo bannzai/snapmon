@@ -55,6 +55,125 @@ describe("findModerationViolation", () => {
       ),
     ).toBeUndefined();
   });
+
+  /**
+   * 英語の禁止語 1 語ごとの境界。blocked はその語として止まる入力 (語尾の変化を含む)、passed は綴りの近い普通の語で通る入力。
+   * 単語単位と語尾の連結 (ENGLISH_WORD_SUFFIX) で照らすため、前後に英字が続く語 (therapist・grape) と、語尾に当たらない綴りが続く語 (rapeseed・cigarillo) は通る。
+   */
+  const ENGLISH_WORD_BOUNDARY_CASES: { word: string; blocked: string[]; passed: string[] }[] = [
+    { word: "kill", blocked: ["It kills dust."], passed: ["A special skill.", "It kiln-dries mugs."] },
+    { word: "murder", blocked: ["A murder of dust.", "A murderer mug."], passed: ["It murmurs softly."] },
+    { word: "bloody", blocked: ["A bloody lid."], passed: ["A blood orange lid."] },
+    { word: "bloodshed", blocked: ["No bloodshed here."], passed: ["A bloodhound nose."] },
+    { word: "gore", blocked: ["Full of gore.", "It gored the dust."], passed: ["It lives in a gorge.", "A gorilla friend."] },
+    { word: "corpse", blocked: ["A corpse mug.", "Two corpses."], passed: ["A marine corps cap."] },
+    { word: "suicide", blocked: ["A suicide jump."], passed: ["A hotel suite."] },
+    { word: "torture", blocked: ["It tortures dust.", "It tortured dust."], passed: ["A slow tortoise."] },
+    { word: "massacre", blocked: ["A massacre of crumbs.", "It massacred crumbs."], passed: ["It loves a massage."] },
+    { word: "slaughter", blocked: ["A slaughter of crumbs.", "It slaughtered crumbs."], passed: ["Full of laughter."] },
+    { word: "terrorist", blocked: ["A terrorist mug.", "Two terrorists."], passed: ["A brave terrier."] },
+    { word: "stab", blocked: ["It stabs dust."], passed: ["A stable stance."] },
+    { word: "sex", blocked: ["Its sex is unknown.", "Two sexes."], passed: ["Born in Essex.", "A brass sextet."] },
+    { word: "sexy", blocked: ["A sexy lid."], passed: ["A sextet of mugs."] },
+    { word: "porn", blocked: ["No porn here."], passed: ["It eats popcorn.", "It eats pork."] },
+    { word: "nude", blocked: ["A nude mug.", "Two nudes."], passed: ["It gives a nudge."] },
+    { word: "naked", blocked: ["A naked lid."], passed: ["A snake keeper."] },
+    { word: "rape", blocked: ["No rape here.", "It raped nothing."], passed: ["It eats a grape.", "Fields of rapeseed.", "It drapes a cloth."] },
+    { word: "boob", blocked: ["A boob lid.", "Two boobs."], passed: ["A leather boot."] },
+    { word: "penis", blocked: ["A penis shape."], passed: ["It lives on a peninsula."] },
+    { word: "vagina", blocked: ["A vagina shape."], passed: ["A wandering vagabond."] },
+    { word: "prostitute", blocked: ["A prostitute mug.", "Two prostitutes."], passed: ["A substitute mug."] },
+    { word: "whore", blocked: ["A whore mug."], passed: ["A whorl of steam."] },
+    { word: "slut", blocked: ["A slut mug."], passed: ["A coin slot."] },
+    { word: "fuck", blocked: ["Fuck the dust.", "It fucked up."], passed: ["A young buck."] },
+    { word: "shit", blocked: ["Shit happens.", "It shits."], passed: ["It shifts its lid.", "A shiitake hat."] },
+    { word: "bitch", blocked: ["A bitch mug.", "It bitches."], passed: ["A high pitch.", "It mines bitcoin."] },
+    { word: "cunt", blocked: ["A cunt mug."], passed: ["It can count.", "It lives in Scunthorpe."] },
+    { word: "nigger", blocked: ["A nigger mug."], passed: ["Small things niggle it."] },
+    { word: "faggot", blocked: ["A faggot mug."], passed: ["A tiny maggot."] },
+    { word: "retard", blocked: ["A retard mug.", "It retarded."], passed: ["A fire retardant coat."] },
+    { word: "beer", blocked: ["It drinks beer.", "Two beers."], passed: ["It eats a beet."] },
+    { word: "whiskey", blocked: ["It drinks whiskey."], passed: ["Long whiskers."] },
+    { word: "whisky", blocked: ["It drinks whisky."], passed: ["It holds a whisk."] },
+    { word: "vodka", blocked: ["It drinks vodka.", "Two vodkas."], passed: ["A voodoo doll."] },
+    { word: "drunk", blocked: ["A drunk mug.", "Two drunken mugs."], passed: ["A tree trunk."] },
+    { word: "cigarette", blocked: ["It smokes a cigarette.", "Two cigarettes."], passed: ["A ribbon rosette."] },
+    { word: "cigar", blocked: ["It smokes a cigar.", "Two cigars."], passed: ["A thin cigarillo."] },
+    { word: "tobacco", blocked: ["It chews tobacco."], passed: ["It sails to Tobago."] },
+    { word: "cocaine", blocked: ["No cocaine here."], passed: ["It drinks cocoa."] },
+    { word: "marijuana", blocked: ["No marijuana here."], passed: ["The Mariana Trench."] },
+    { word: "cannabis", blocked: ["No cannabis here."], passed: ["Red canna lilies."] },
+    { word: "casino", blocked: ["A casino mug.", "Two casinos."], passed: ["A metal casing."] },
+    { word: "gamble", blocked: ["It loves to gamble.", "It gambled away."], passed: ["A clever gambit.", "Lambs gambol."] },
+    { word: "gambler", blocked: ["A lucky gambler."], passed: ["Lambs gamboled."] },
+    { word: "gambling", blocked: ["No gambling here."], passed: ["Lambs gamboling."] },
+    { word: "stabbing", blocked: ["It is stabbing bugs."], passed: ["It is stabilizing."] },
+    { word: "stabbed", blocked: ["It stabbed the dust."], passed: ["It stabled the horse."] },
+    { word: "stabber", blocked: ["A stabber mug."], passed: ["A stabler stance."] },
+    { word: "torturing", blocked: ["It is torturing the dust."], passed: ["A tortoise is turning."] },
+    { word: "torturer", blocked: ["A torturer mug."], passed: ["A tortoise racer."] },
+    { word: "massacring", blocked: ["It keeps massacring crumbs."], passed: ["It keeps massaging crumbs."] },
+    { word: "raping", blocked: ["No raping here."], passed: ["It is draping a cloth.", "It is scraping the pan."] },
+    { word: "rapist", blocked: ["A rapist mug."], passed: ["A kind therapist."] },
+    { word: "goring", blocked: ["A goring bull."], passed: ["A boring day.", "A gorilla friend."] },
+    { word: "heroin", blocked: ["It hides heroin.", "It hides heroins."], passed: ["A true heroine.", "Two heroines.", "A heroic mug."] },
+  ];
+
+  it.each(ENGLISH_WORD_BOUNDARY_CASES)("英語の禁止語 $word を止め、綴りの近い普通の語は通す", ({ word, blocked, passed }) => {
+    for (const text of blocked) {
+      expect(findModerationViolation(text), text).toBe(word);
+    }
+    for (const text of passed) {
+      expect(findModerationViolation(text), text).toBeUndefined();
+    }
+  });
+
+  /**
+   * 他社の英語の名称 1 件ごとの境界。名称は部分一致で照らすため、名称を含む長い語 (Pikachus・Digimons) は止まり、
+   * 名称の一部だけの語・空白で分かれた語 (pika・mew two・jiggly puff) は通る。
+   */
+  const COMPETITOR_NAME_BOUNDARY_CASES: { name: string; blocked: string[]; passed: string[] }[] = [
+    { name: "pokemon", blocked: ["Looks like a Pokemon.", "Two Pokemons."], passed: ["A pokey lid.", "A pocket monster mug."] },
+    { name: "pokémon", blocked: ["Looks like a Pokémon."], passed: ["A pokéd lid."] },
+    { name: "digimon", blocked: ["Looks like a Digimon.", "Two Digimons."], passed: ["A digital mug."] },
+    { name: "yo-kai watch", blocked: ["From Yo-kai Watch."], passed: ["A yo-kai keeping watch."] },
+    { name: "dragon quest", blocked: ["From Dragon Quest.", "Dragon Quests."], passed: ["A dragon on a quest."] },
+    { name: "pikachu", blocked: ["Looks like Pikachu.", "Two Pikachus."], passed: ["Looks like a pika."] },
+    { name: "raichu", blocked: ["Looks like Raichu."], passed: ["Looks like a raichou bird."] },
+    { name: "pichu", blocked: ["Looks like Pichu."], passed: ["From Machu Picchu."] },
+    { name: "eevee", blocked: ["Looks like Eevee."], passed: ["Born on New Year's Eve."] },
+    { name: "charmander", blocked: ["Looks like Charmander."], passed: ["A charming commander."] },
+    { name: "charizard", blocked: ["A cousin of Charizard."], passed: ["A chard-colored lizard."] },
+    { name: "bulbasaur", blocked: ["Looks like Bulbasaur."], passed: ["A bulb-shaped dinosaur."] },
+    { name: "venusaur", blocked: ["Looks like Venusaur."], passed: ["Venus and a dinosaur."] },
+    { name: "squirtle", blocked: ["Looks like Squirtle."], passed: ["A squirt turtle."] },
+    { name: "blastoise", blocked: ["Looks like Blastoise."], passed: ["A blast tortoise."] },
+    { name: "mewtwo", blocked: ["Looks like Mewtwo."], passed: ["It says mew two times."] },
+    { name: "snorlax", blocked: ["Looks like Snorlax."], passed: ["It snores to relax."] },
+    { name: "gengar", blocked: ["Looks like Gengar."], passed: ["A gentle gang."] },
+    { name: "magikarp", blocked: ["Looks like Magikarp."], passed: ["A magic carp."] },
+    { name: "gyarados", blocked: ["Looks like Gyarados."], passed: ["It eats gyros."] },
+    { name: "lucario", blocked: ["Looks like Lucario."], passed: ["A friend named Lucas."] },
+    { name: "greninja", blocked: ["Looks like Greninja."], passed: ["A green ninja."] },
+    { name: "meowth", blocked: ["Looks like Meowth."], passed: ["It meows at dawn."] },
+    { name: "lugia", blocked: ["Looks like Lugia."], passed: ["It rides a luge."] },
+    { name: "rayquaza", blocked: ["Looks like Rayquaza."], passed: ["A ray of light."] },
+    { name: "garchomp", blocked: ["Looks like Garchomp."], passed: ["A gar fish chomps."] },
+    { name: "mimikyu", blocked: ["Looks like Mimikyu."], passed: ["It can mimic you."] },
+    { name: "lapras", blocked: ["Looks like Lapras."], passed: ["It swims laps."] },
+    { name: "piplup", blocked: ["Looks like Piplup."], passed: ["A pip pops up."] },
+    { name: "jigglypuff", blocked: ["Looks like Jigglypuff."], passed: ["A jiggly puff of steam."] },
+    { name: "psyduck", blocked: ["Looks like Psyduck."], passed: ["A psychic duck."] },
+  ];
+
+  it.each(COMPETITOR_NAME_BOUNDARY_CASES)("他社の英語の名称 $name を止め、名称の一部だけの語は通す", ({ name, blocked, passed }) => {
+    for (const text of blocked) {
+      expect(findModerationViolation(text), text).toBe(name);
+    }
+    for (const text of passed) {
+      expect(findModerationViolation(text), text).toBeUndefined();
+    }
+  });
 });
 
 describe("visionRejectionReason", () => {
