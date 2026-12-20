@@ -67,7 +67,8 @@ final Uint8List testSubjectMaskBytes = Uint8List.fromList([4, 5, 6]);
 final Uint8List testSquareMaskBytes = Uint8List.fromList([7, 8, 9]);
 
 /// Firebase と端末の機能を呼ばずに [calls] へ呼び出しを残す [MonsterGenerator] を返す。
-/// アルバムは [albumPhoto] を返し、要求 ID は `request-1`・`request-2`… の順に作る。
+/// アルバムは [albumPhotoError] があればそれを投げ、無ければ [albumPhoto] を返す。logEvent は [calls] に残した後、[logEventError] があればそれを投げる。
+/// 要求 ID は `request-1`・`request-2`… の順に作る。
 /// OS の切り出しは [createSubjectMask] の結果を返す (省くと、被写体を見つけて [testSubjectMaskBytes] を返す)。
 /// crop のマスクは [createSquareMask] の結果 (省くと [testSquareMaskBytes])、プレビューは写真をそのまま返す。
 /// 写真を整えるのは [preparePhoto] の結果を返す (省くと、受け取った写真をそのまま返す)。
@@ -95,6 +96,8 @@ MonsterGenerator fakeMonsterGenerator({
   Future<TicketPurchaseResult> Function({required Package package})?
   purchaseTicketPackage,
   Stream<int>? generationTickets,
+  Object? albumPhotoError,
+  Object? logEventError,
 }) {
   var requestIDCount = 0;
   return MonsterGenerator(
@@ -104,7 +107,12 @@ MonsterGenerator fakeMonsterGenerator({
       calls.openAppSettingsCallCount++;
       return true;
     },
-    pickAlbumPhoto: () async => albumPhoto,
+    pickAlbumPhoto: () async {
+      if (albumPhotoError != null) {
+        throw albumPhotoError;
+      }
+      return albumPhoto;
+    },
     preparePhoto: preparePhoto ?? ({required sourceBytes}) async => sourceBytes,
     createSubjectMask:
         createSubjectMask ?? ({required photo}) async => testSubjectMaskBytes,
@@ -142,8 +150,12 @@ MonsterGenerator fakeMonsterGenerator({
         ({required package}) async => TicketPurchaseResult.cancelled,
     syncTicketPurchases: () async => calls.syncTicketPurchasesCallCount++,
     watchGenerationTickets: () => generationTickets ?? const Stream.empty(),
-    logEvent: ({required event, required parameters}) async =>
-        calls.loggedEvents.add((event: event, parameters: parameters)),
+    logEvent: ({required event, required parameters}) async {
+      calls.loggedEvents.add((event: event, parameters: parameters));
+      if (logEventError != null) {
+        throw logEventError;
+      }
+    },
   );
 }
 

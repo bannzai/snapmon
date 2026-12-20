@@ -32,7 +32,12 @@ enum AnalyticsEvent {
   /// 生成チケットの購入の段階 (パラメータ `step`: [TicketPurchaseStep] の名前。`product`: アプリの商品の識別子。
   /// Web で買った時も、Web の商品の ID の末尾の `_web` を外したアプリの商品の識別子を送る。
   /// shown と restored の時は `product` を送らない)。
-  ticketPurchase('ticket_purchase');
+  ticketPurchase('ticket_purchase'),
+
+  /// モンスターにする写真をアルバムから選ぶ操作が終わった (パラメータ `screen`: [AlbumPhotoPickScreen] の名前、
+  /// `outcome`: [AlbumPhotoPickOutcome] の名前、`error_type`: 失敗した時だけ、エラーの種類。
+  /// 送る時点と値の意味は documents/DIRECTION.md「決めたこと」の #473 の行)。
+  albumPhotoPick('album_photo_pick');
 
   const AnalyticsEvent(this.eventName);
 
@@ -107,6 +112,37 @@ enum TicketPurchaseStep {
 
   /// Analytics に送る `step` の値。
   final String stepName;
+}
+
+/// アルバムを開いた画面 (計測の `album_photo_pick` の `screen`)。
+enum AlbumPhotoPickScreen {
+  /// タイトル画面の「写真から選んではじめる」。
+  title('title'),
+
+  /// 撮る画面のアルバムから選ぶボタン。
+  capture('capture');
+
+  const AlbumPhotoPickScreen(this.screenName);
+
+  /// Analytics に送る `screen` の値。
+  final String screenName;
+}
+
+/// アルバムから写真を選ぶ操作の終わり方 (計測の `album_photo_pick` の `outcome`)。
+enum AlbumPhotoPickOutcome {
+  /// 写真を選び、その中身を読めた。
+  selected('selected'),
+
+  /// 選ばずに閉じた。
+  cancelled('cancelled'),
+
+  /// 例外で終わった。
+  failed('failed');
+
+  const AlbumPhotoPickOutcome(this.outcomeName);
+
+  /// Analytics に送る `outcome` の値。
+  final String outcomeName;
 }
 
 /// ログインして Analytics の収集を始めたか。

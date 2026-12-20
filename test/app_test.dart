@@ -20,6 +20,7 @@ import 'package:snapmon/domain/master/master_data.dart';
 import 'package:snapmon/features/action_card/action_card_store.dart';
 import 'package:snapmon/features/battle/battle_screen.dart';
 import 'package:snapmon/features/capture/capture_screen.dart';
+import 'package:snapmon/features/capture/generation_screen.dart';
 import 'package:snapmon/features/capture/monster_generator.dart';
 import 'package:snapmon/features/dex/dex_screen.dart';
 import 'package:snapmon/features/dex/dex_store.dart';
@@ -95,6 +96,12 @@ void main() {
   /// [pumpApp]・[pumpHome] のアルバムが返す写真。既定は選んだ。選ばずに閉じた (null) にするテストは [pumpApp] の前に変える。
   late Uint8List? albumPhoto;
 
+  /// [pumpApp]・[pumpHome] のアルバムが投げる例外。null なら [albumPhoto] を返す。テストが [pumpApp] の前に変える。
+  Object? albumPhotoError;
+
+  /// [pumpApp]・[pumpHome] の計測の送信が、呼び出しを残した後に投げる例外。null なら送れたことにする。テストが [pumpApp] の前に変える。
+  Object? logEventError;
+
   /// ログインの通信が遅い状態を作る。null 以外なら、ログインは complete するまで終わらない。
   Completer<void>? startSessionGate;
 
@@ -133,6 +140,8 @@ void main() {
 
   setUp(() {
     albumPhoto = testPhotoBytes;
+    albumPhotoError = null;
+    logEventError = null;
     audioWaitsForUserInteraction = false;
     isDirectSales = false;
     maintenanceStateBody = {
@@ -181,6 +190,8 @@ void main() {
   MonsterGenerator appMonsterGenerator() => fakeMonsterGenerator(
     calls: generationCalls,
     albumPhoto: albumPhoto,
+    albumPhotoError: albumPhotoError,
+    logEventError: logEventError,
     uploadError: null,
     requestGeneration: ({required requestID}) async {
       await generationGate?.future;
@@ -308,8 +319,11 @@ void main() {
           shareResultStatus: shareResultStatus,
         ),
         accountStore: accountStore,
-        logEvent: ({required event, required parameters}) async =>
-            titleEvents.add((event: event, parameters: parameters)),
+        logEvent: ({required event, required parameters}) async {
+          titleEvents.add((event: event, parameters: parameters));
+          final error = logEventError;
+          if (error != null) throw error;
+        },
         actionCardStore: ActionCardStore(
           client: (FakeActionCards()..isActionCardsVisible.value = false)
               .client(),
@@ -389,6 +403,15 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  /// [loggedEvents] のうち、アルバムから写真を選ぶ操作の終わり方の計測のパラメータ (送った順)。
+  List<Map<String, Object>?> albumPhotoPickParameters({
+    required List<({AnalyticsEvent event, Map<String, Object>? parameters})>
+    loggedEvents,
+  }) => [
+    for (final logged in loggedEvents)
+      if (logged.event == AnalyticsEvent.albumPhotoPick) logged.parameters,
+  ];
 
   /// タイトル画面の「写真から選んではじめる」を押す。
   Future<void> tapStartFromAlbum({required WidgetTester tester}) async {
@@ -853,8 +876,108 @@ void main() {
       expect(find.text('あたらしい なかま'), findsNothing);
       expect(generationCalls.uploadedRequestIDs, isEmpty);
       // 押したことは選ばなくても数える (押した数に対する生成の数を見るため)
-      expect(titleEvents.last.event, AnalyticsEvent.titleAction);
-      expect(titleEvents.last.parameters, {'action': 'album'});
+      expect(
+        titleEvents
+            .where((logged) => logged.event == AnalyticsEvent.titleAction)
+            .map((logged) => logged.parameters),
+        [
+          {'action': 'album'},
+        ],
+      );
+    });
+
+    for (final isLogEventFailing in [false, true]) {
+      final suffix = isLogEventFailing ? ' (計測の送信が失敗しても同じ)' : '';
+
+      testWidgets(
+        '写真を選ぶと album_photo_pick を selected で 1 回送り、生成の画面に進む$suffix',
+        (tester) async {
+          logEventError = isLogEventFailing ? StateError('計測の失敗') : null;
+          await pumpApp(
+            tester: tester,
+            hasStartedSession: true,
+            startSessionFailureCount: 0,
+            isDeveloperMenuEnabled: false,
+          );
+          await seedPartyWithOneMonster(tester: tester);
+          await tapStartFromAlbum(tester: tester);
+          expect(find.byType(GenerationScreen), findsOneWidget);
+          expect(find.byType(SnackBar), findsNothing);
+          expect(albumPhotoPickParameters(loggedEvents: titleEvents), [
+            {'screen': 'title', 'outcome': 'selected'},
+          ]);
+        },
+      );
+
+      testWidgets(
+        '写真を選ばずに閉じると album_photo_pick を cancelled で 1 回送り、タイトルに留まる$suffix',
+        (tester) async {
+          albumPhoto = null;
+          logEventError = isLogEventFailing ? StateError('計測の失敗') : null;
+          await pumpApp(
+            tester: tester,
+            hasStartedSession: true,
+            startSessionFailureCount: 0,
+            isDeveloperMenuEnabled: false,
+          );
+          await tapStartFromAlbum(tester: tester);
+          expect(find.text('写真から選んではじめる'), findsOneWidget);
+          expect(find.byType(GenerationScreen), findsNothing);
+          expect(find.byType(SnackBar), findsNothing);
+          expect(albumPhotoPickParameters(loggedEvents: titleEvents), [
+            {'screen': 'title', 'outcome': 'cancelled'},
+          ]);
+        },
+      );
+
+      testWidgets(
+        '写真の選択が例外で終わると album_photo_pick を failed で 1 回送り、今までどおり例外の文を出す$suffix',
+        (tester) async {
+          final error = PlatformException(
+            code: 'invalid_image',
+            message: '/private/var/mobile/photo.heic',
+          );
+          albumPhotoError = error;
+          logEventError = isLogEventFailing ? StateError('計測の失敗') : null;
+          await pumpApp(
+            tester: tester,
+            hasStartedSession: true,
+            startSessionFailureCount: 0,
+            isDeveloperMenuEnabled: false,
+          );
+          await tapStartFromAlbum(tester: tester);
+          expect(find.text(error.toString()), findsOneWidget);
+          expect(find.byType(GenerationScreen), findsNothing);
+          expect(albumPhotoPickParameters(loggedEvents: titleEvents), [
+            {
+              'screen': 'title',
+              'outcome': 'failed',
+              'error_type': 'invalid_image',
+            },
+          ]);
+        },
+      );
+    }
+
+    testWidgets('ログインが済む前に写真を選び終えた時は、ログインが済んだ時に album_photo_pick を 1 回送る', (
+      tester,
+    ) async {
+      albumPhoto = null;
+      startSessionGate = Completer<void>();
+      await pumpApp(
+        tester: tester,
+        hasStartedSession: false,
+        startSessionFailureCount: 0,
+        isDeveloperMenuEnabled: false,
+      );
+      await tapStartFromAlbum(tester: tester);
+      expect(titleEvents, isEmpty);
+
+      startSessionGate!.complete();
+      await tester.pumpAndSettle();
+      expect(albumPhotoPickParameters(loggedEvents: titleEvents), [
+        {'screen': 'title', 'outcome': 'cancelled'},
+      ]);
     });
 
     testWidgets('写真を選んだ後にログインが失敗している時は「つながりませんでした」と再試行が出て、再試行で成功すると生成に進む', (
@@ -1314,6 +1437,87 @@ void main() {
         expect(find.byKey(const Key('capture-first-hint')), findsNothing);
       },
     );
+
+    for (final isLogEventFailing in [false, true]) {
+      final suffix = isLogEventFailing ? ' (計測の送信が失敗しても同じ)' : '';
+
+      /// 撮るのシーンを開いて、アルバムから選ぶボタンを押す。
+      Future<void> pickFromCaptureScene({required WidgetTester tester}) async {
+        logEventError = isLogEventFailing ? StateError('計測の失敗') : null;
+        await pumpHome(
+          tester: tester,
+          hasStartedSession: true,
+          startSessionFailureCount: 0,
+          isDeveloperMenuEnabled: false,
+          startsCameraOnCaptureOpen: false,
+        );
+        await seedPartyWithOneMonster(tester: tester);
+        await tester.tap(find.byTooltip('アルバムから選ぶ'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets(
+        '撮るのシーンで写真を選ぶと album_photo_pick を selected で 1 回送り、生成の画面に進む$suffix',
+        (tester) async {
+          await pickFromCaptureScene(tester: tester);
+          expect(find.byType(GenerationScreen), findsOneWidget);
+          expect(find.byType(SnackBar), findsNothing);
+          expect(
+            albumPhotoPickParameters(
+              loggedEvents: generationCalls.loggedEvents,
+            ),
+            [
+              {'screen': 'capture', 'outcome': 'selected'},
+            ],
+          );
+        },
+      );
+
+      testWidgets(
+        '撮るのシーンで写真を選ばずに閉じると album_photo_pick を cancelled で 1 回送り、撮る画面に留まる$suffix',
+        (tester) async {
+          albumPhoto = null;
+          await pickFromCaptureScene(tester: tester);
+          expect(find.byType(CaptureScreen), findsOneWidget);
+          expect(find.byType(GenerationScreen), findsNothing);
+          expect(find.byType(SnackBar), findsNothing);
+          expect(
+            albumPhotoPickParameters(
+              loggedEvents: generationCalls.loggedEvents,
+            ),
+            [
+              {'screen': 'capture', 'outcome': 'cancelled'},
+            ],
+          );
+        },
+      );
+
+      testWidgets(
+        '撮るのシーンで写真の選択が例外で終わると album_photo_pick を failed で 1 回送り、今までどおり例外の文を出す$suffix',
+        (tester) async {
+          final error = PlatformException(
+            code: 'invalid_image',
+            message: '/private/var/mobile/photo.heic',
+          );
+          albumPhotoError = error;
+          await pickFromCaptureScene(tester: tester);
+          expect(find.text(error.toString()), findsOneWidget);
+          expect(find.byType(GenerationScreen), findsNothing);
+          expect(
+            albumPhotoPickParameters(
+              loggedEvents: generationCalls.loggedEvents,
+            ),
+            [
+              {
+                'screen': 'capture',
+                'outcome': 'failed',
+                'error_type': 'invalid_image',
+              },
+            ],
+          );
+        },
+      );
+    }
 
     testWidgets('撮るのシーンは手持ちが空の時に案内を出し、アルバムから選ぶと CPU トレーナーと戦い、「図鑑を見る」で図鑑に入る', (
       tester,

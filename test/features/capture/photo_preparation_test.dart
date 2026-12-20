@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
+import 'package:snapmon/analytics/analytics_events.dart';
 import 'package:snapmon/features/capture/photo_preparation.dart';
 
 void main() {
@@ -47,5 +49,43 @@ void main() {
       () => prepareGenerationPhoto(sourceBytes: Uint8List.fromList([1, 2, 3])),
       throwsFormatException,
     );
+  });
+
+  group('pickAlbumPhotoLoggingOutcome', () {
+    test('PlatformException 以外の例外は型の名前だけを送り、例外をそのまま投げる', () async {
+      const error = FormatException('/private/var/mobile/photo.heic は読めません');
+      final loggedParameters = <Map<String, Object>?>[];
+      await expectLater(
+        pickAlbumPhotoLoggingOutcome(
+          pickAlbumPhoto: () async => throw error,
+          screen: AlbumPhotoPickScreen.title,
+          logEvent: ({required event, required parameters}) async {
+            expect(event, AnalyticsEvent.albumPhotoPick);
+            loggedParameters.add(parameters);
+          },
+        ),
+        throwsA(same(error)),
+      );
+      expect(loggedParameters, [
+        {
+          'screen': 'title',
+          'outcome': 'failed',
+          'error_type': 'FormatException',
+        },
+      ]);
+    });
+
+    test('計測の送信が終わらなくても、選んだ写真を返す', () async {
+      final photo = Uint8List.fromList([1, 2, 3]);
+      expect(
+        await pickAlbumPhotoLoggingOutcome(
+          pickAlbumPhoto: () async => photo,
+          screen: AlbumPhotoPickScreen.capture,
+          logEvent: ({required event, required parameters}) =>
+              Completer<void>().future,
+        ),
+        same(photo),
+      );
+    });
   });
 }
