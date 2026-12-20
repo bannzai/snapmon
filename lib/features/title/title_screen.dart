@@ -15,6 +15,7 @@ import '../../theme/snapmon_text_styles.dart';
 import '../battle/battle_recorder.dart';
 import '../capture/generation_screen.dart';
 import '../capture/monster_generator.dart';
+import '../capture/photo_preparation.dart';
 import '../dex/dex_store.dart';
 import '../home/home_shell.dart';
 import '../opponent/pvp_client.dart';
@@ -279,7 +280,11 @@ class _TitleScreenState extends State<TitleScreen> {
   Future<void> _startFromAlbum() => _run(
     work: () async {
       await _logAction(action: TitleAction.album);
-      final photo = await widget.monsterGenerator.pickAlbumPhoto();
+      final photo = await pickAlbumPhotoLoggingOutcome(
+        pickAlbumPhoto: widget.monsterGenerator.pickAlbumPhoto,
+        screen: AlbumPhotoPickScreen.title,
+        logEvent: _logEvent,
+      );
       if (photo == null || !mounted || !await _ensureCanEnterApp()) {
         return;
       }

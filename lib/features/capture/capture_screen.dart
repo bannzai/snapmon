@@ -22,6 +22,7 @@ import '../result/result_screen.dart';
 import '../share/card_sharer.dart';
 import 'generation_screen.dart';
 import 'monster_generator.dart';
+import 'photo_preparation.dart';
 import 'ticket_purchase_sheet.dart';
 
 /// 撮る画面 (モックの Main.dc.html)。ファインダーにカメラの映像を出し、シャッターで撮るかアルバムから選んだ写真から生成する。
@@ -287,7 +288,11 @@ class _CaptureScreenState extends State<CaptureScreen>
   /// アルバムから選んで生成する。選ばずに閉じた時は何もしない。
   Future<void> _pickAlbumPhoto() async {
     try {
-      final photo = await widget.monsterGenerator.pickAlbumPhoto();
+      final photo = await pickAlbumPhotoLoggingOutcome(
+        pickAlbumPhoto: widget.monsterGenerator.pickAlbumPhoto,
+        screen: AlbumPhotoPickScreen.capture,
+        logEvent: widget.monsterGenerator.logEvent,
+      );
       if (photo != null) {
         await _generate(
           sourcePhoto: photo,
