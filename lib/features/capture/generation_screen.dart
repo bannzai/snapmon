@@ -238,6 +238,10 @@ class _GenerationScreenState extends State<GenerationScreen> {
   /// 閉じてよいかの確認 ([_confirmClose]) を出しているか。結果が届いた時に、出したままの確認を閉じるため State に持つ。
   bool _isConfirmingClose = false;
 
+  /// この要求で新しく生まれたことを計測のイベント `monster_generated` で送ったか。図鑑の反映を待てなかった後の
+  /// 「もう一度試す」で、同じ要求 ID の saved をもう一度受け取っても二重に送らないため State に持つ。
+  bool _hasLoggedMonsterGenerated = false;
+
   /// 写真を送り始めてから、サーバーの結果が届くまでの間か。この間に画面だけを閉じても、送る処理とサーバーの生成は続き、
   /// 生まれたら図鑑に入る。送り終える前にアプリを終えた時と、送信や受け付けに失敗した時は生まれない。
   bool get _isWaitingForResult =>
@@ -846,12 +850,13 @@ class _GenerationScreenState extends State<GenerationScreen> {
       final polledResult = await widget.monsterGenerator.fetchGeneration(
         requestID: _result?.requestID ?? _requestID,
       );
-      if (!mounted) {
-        return;
-      }
+      // 取り直しの最中に閉じても、届いた終了状態は _handleResult に渡す (閉じた後に生まれた分を数えるため。issue #475)
       if (polledResult.status != GenerationStatus.processing &&
           polledResult.status != GenerationStatus.pendingJudge) {
         await _handleResult(result: polledResult);
+        return;
+      }
+      if (!mounted) {
         return;
       }
       setState(() => _result = polledResult);
@@ -870,7 +875,17 @@ class _GenerationScreenState extends State<GenerationScreen> {
 
   /// [result] に応じて、生まれた画面を開くか、判定待ち・生成しなかった理由を出す。
   /// 初回の導線では、新しく生まれたらそのまま初回のバトルの準備に進み、もう図鑑にいた時はそのことと戦う操作を出す。
+  /// 新しく生まれた時は、画面を閉じた後に届いた時と図鑑の反映を待てなかった時も含めて `monster_generated` を 1 回送る
+  /// (判定基準の生成数を、画面の表示の都合で落とさないため。issue #475)。画面を閉じた後に届いた時は表示を変えない。
   Future<void> _handleResult({required GenerationResult result}) async {
+    // 同じ写真の別の要求の結果を使い回した時は、送った要求 ID と違う ID が返る (functions/src/generation/pipeline.ts)。
+    // その時と同じ被写体 (duplicate) の時は、新しく生まれず図鑑にいるモンスターを開く
+    final isNewlyBorn =
+        result.status == GenerationStatus.saved &&
+        result.requestID == _requestID;
+    if (isNewlyBorn) {
+      _logMonsterGeneratedOnce();
+    }
     if (!mounted) {
       return;
     }
@@ -880,24 +895,10 @@ class _GenerationScreenState extends State<GenerationScreen> {
     }
     switch (result.status) {
       case GenerationStatus.saved || GenerationStatus.duplicate:
-        // 同じ写真の別の要求の結果を使い回した時は、送った要求 ID と違う ID が返る (functions/src/generation/pipeline.ts)。
-        // その時と同じ被写体 (duplicate) の時は、新しく生まれず図鑑にいるモンスターを開く
-        final isNewlyBorn =
-            result.status == GenerationStatus.saved &&
-            result.requestID == _requestID;
         final monster = await widget.dexStore.waitForMonster(
           monsterID: result.monsterID!,
           timeout: _monsterArrivalTimeout,
         );
-        if (isNewlyBorn) {
-          await widget.monsterGenerator
-              .logEvent(
-                event: AnalyticsEvent.monsterGenerated,
-                parameters: {'source': widget.photoSource.name},
-              )
-              // 計測の失敗は生まれた画面の表示に影響させない
-              .catchError((Object _) {});
-        }
         if (!mounted) {
           return;
         }
@@ -944,6 +945,23 @@ class _GenerationScreenState extends State<GenerationScreen> {
         _logFirstExperienceFailureIfNeeded();
         setState(() => _phase = _GenerationPhase.notGenerated);
     }
+  }
+
+  /// 判定基準の生成数のイベント `monster_generated` を、写真の出どころを付けて送る。この画面で送った後は送らない。
+  /// 送り終わりを待たず、計測の失敗は捨てる (生まれた画面の表示に影響させないため)。
+  void _logMonsterGeneratedOnce() {
+    if (_hasLoggedMonsterGenerated) {
+      return;
+    }
+    _hasLoggedMonsterGenerated = true;
+    unawaited(
+      widget.monsterGenerator
+          .logEvent(
+            event: AnalyticsEvent.monsterGenerated,
+            parameters: {'source': widget.photoSource.name},
+          )
+          .catchError((Object _) {}),
+    );
   }
 
   @override

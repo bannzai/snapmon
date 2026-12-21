@@ -905,6 +905,50 @@ void main() {
     expect(calls.fetchedRequestIDs, hasLength(1));
   });
 
+  testWidgets(
+    '読み直しの応答を待っている間に閉じ、その応答で新しく生まれていた時は生成完了のイベントを 1 回送る (issue #475)',
+    (tester) async {
+      final fetchReply = Completer<GenerationResult>();
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          requestGeneration: pendingGeneration,
+          fetchGeneration: ({required requestID}) => fetchReply.future,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 6));
+      expect(calls.fetchedRequestIDs, hasLength(1));
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('close-confirmation-close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GenerationScreen), findsNothing);
+      expect(calls.loggedEvents, isEmpty);
+
+      fetchReply.complete(
+        const GenerationResult(
+          requestID: 'request-1',
+          status: GenerationStatus.saved,
+          monsterID: 'm1',
+          rejectionReason: null,
+          personDetected: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(calls.loggedEvents, hasLength(1));
+      expect(calls.loggedEvents.single.event, AnalyticsEvent.monsterGenerated);
+      expect(find.text('開く'), findsOneWidget);
+      expect(find.text('あたらしい なかま'), findsNothing);
+    },
+  );
+
   testWidgets('使い回した別の要求が判定待ちの時は、使い回し先の要求 ID で読み直す', (tester) async {
     // 開く時の pumpAndSettle が、読み直しで生まれた後の画面まで進める
     await pumpGenerationScreen(
@@ -1011,6 +1055,53 @@ void main() {
     expect(calls.requestedRequestIDs, ['request-1', 'request-1']);
     expect(find.text('あたらしい なかま'), findsOneWidget);
   });
+
+  testWidgets(
+    '新しく保存されたのに図鑑の反映を待てなかった時も生成完了のイベントを送り、もう一度試して生まれた画面を開いても二重に送らない (issue #475)',
+    (tester) async {
+      var requestCount = 0;
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          // 1 回目はサーバーが保存を返すが図鑑に届かず、2 回目 (同じ要求 ID の再送) で図鑑に届く
+          requestGeneration: ({required requestID}) async {
+            requestCount++;
+            if (requestCount == 1) {
+              return GenerationResult(
+                requestID: requestID,
+                status: GenerationStatus.saved,
+                monsterID: 'm1',
+                rejectionReason: null,
+                personDetected: false,
+              );
+            }
+            return savedGeneration(
+              monsterID: 'm1',
+              status: GenerationStatus.saved,
+              resultRequestID: null,
+            )(requestID: requestID);
+          },
+          fetchGeneration: unexpectedFetch,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pump();
+      expect(find.text('もう一度試す'), findsOneWidget);
+      expect(calls.loggedEvents, hasLength(1));
+      expect(calls.loggedEvents.single.event, AnalyticsEvent.monsterGenerated);
+
+      await tester.tap(find.text('もう一度試す'));
+      await tester.pumpAndSettle();
+      expect(calls.requestedRequestIDs, ['request-1', 'request-1']);
+      expect(find.text('あたらしい なかま'), findsOneWidget);
+      expect(calls.loggedEvents, hasLength(1));
+    },
+  );
 
   // Web の compute は同じスレッドで動くため、写真を整え直す前に待ちの表示を描いていないと、押した後に画面が止まって見える (#312)
   testWidgets('写真を整えられずにもう一度試すと、整え直す前に待ちの表示を出し終えている', (tester) async {
@@ -1234,6 +1325,69 @@ void main() {
         expect(find.byType(GenerationScreen), findsNothing);
         expect(find.text('開く'), findsOneWidget);
         expect(closedActions, [null]);
+      });
+    }
+
+    /// 生成の画面を開き、結果が届く前に確認を出して「閉じる」を選び、前の画面に戻ったところで止める。
+    Future<void> closeBeforeReply({
+      required WidgetTester tester,
+      required Completer<GenerationResult> reply,
+    }) async {
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: generatorWaitingForReply(reply: reply),
+      );
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+      await tester.tap(find.byKey(const Key('close-confirmation-close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GenerationScreen), findsNothing);
+    }
+
+    testWidgets('閉じた後に自分の要求で新しく生まれた時は、表示を変えずに生成完了のイベントを 1 回送る (issue #475)', (
+      tester,
+    ) async {
+      final reply = Completer<GenerationResult>();
+      await closeBeforeReply(tester: tester, reply: reply);
+      expect(calls.loggedEvents, isEmpty);
+
+      reply.complete(savedM1Result(personDetected: true));
+      await tester.pumpAndSettle();
+      expect(calls.loggedEvents, hasLength(1));
+      expect(calls.loggedEvents.single.event, AnalyticsEvent.monsterGenerated);
+      expect(calls.loggedEvents.single.parameters, {'source': 'album'});
+      expect(find.text('開く'), findsOneWidget);
+      expect(find.text('あたらしい なかま'), findsNothing);
+      expect(find.text('人が写っています'), findsNothing);
+    });
+
+    for (final (situation, resultRequestID, status) in [
+      ('同じ被写体 (duplicate) だった', 'request-1', GenerationStatus.duplicate),
+      ('同じ写真の別の要求の結果を使い回した', 'earlier-request', GenerationStatus.saved),
+    ]) {
+      testWidgets('閉じた後に届いた結果が$situation時は、生成完了のイベントを送らない', (tester) async {
+        final reply = Completer<GenerationResult>();
+        await closeBeforeReply(tester: tester, reply: reply);
+
+        dexStore.applyServerSnapshot(
+          monsters: [generatedWaxMonster(monsterID: 'm1')],
+          partyMonsterIDs: null,
+          definitions: definitionsWithWax(base: sampleData.definitions),
+        );
+        reply.complete(
+          GenerationResult(
+            requestID: resultRequestID,
+            status: status,
+            monsterID: 'm1',
+            rejectionReason: null,
+            personDetected: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(calls.loggedEvents, isEmpty);
+        expect(find.text('開く'), findsOneWidget);
       });
     }
 
