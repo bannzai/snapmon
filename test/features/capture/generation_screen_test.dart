@@ -1012,6 +1012,53 @@ void main() {
     expect(find.text('あたらしい なかま'), findsOneWidget);
   });
 
+  testWidgets(
+    '新しく保存されたのに図鑑の反映を待てなかった時も生成完了のイベントを送り、もう一度試して生まれた画面を開いても二重に送らない (issue #475)',
+    (tester) async {
+      var requestCount = 0;
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          // 1 回目はサーバーが保存を返すが図鑑に届かず、2 回目 (同じ要求 ID の再送) で図鑑に届く
+          requestGeneration: ({required requestID}) async {
+            requestCount++;
+            if (requestCount == 1) {
+              return GenerationResult(
+                requestID: requestID,
+                status: GenerationStatus.saved,
+                monsterID: 'm1',
+                rejectionReason: null,
+                personDetected: false,
+              );
+            }
+            return savedGeneration(
+              monsterID: 'm1',
+              status: GenerationStatus.saved,
+              resultRequestID: null,
+            )(requestID: requestID);
+          },
+          fetchGeneration: unexpectedFetch,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pump();
+      expect(find.text('もう一度試す'), findsOneWidget);
+      expect(calls.loggedEvents, hasLength(1));
+      expect(calls.loggedEvents.single.event, AnalyticsEvent.monsterGenerated);
+
+      await tester.tap(find.text('もう一度試す'));
+      await tester.pumpAndSettle();
+      expect(calls.requestedRequestIDs, ['request-1', 'request-1']);
+      expect(find.text('あたらしい なかま'), findsOneWidget);
+      expect(calls.loggedEvents, hasLength(1));
+    },
+  );
+
   // Web の compute は同じスレッドで動くため、写真を整え直す前に待ちの表示を描いていないと、押した後に画面が止まって見える (#312)
   testWidgets('写真を整えられずにもう一度試すと、整え直す前に待ちの表示を出し終えている', (tester) async {
     final shownOnPreparePhotoStart = <({bool retryButton, bool progress})>[];
