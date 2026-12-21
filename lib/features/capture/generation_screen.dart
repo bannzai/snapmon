@@ -870,8 +870,18 @@ class _GenerationScreenState extends State<GenerationScreen> {
 
   /// [result] に応じて、生まれた画面を開くか、判定待ち・生成しなかった理由を出す。
   /// 初回の導線では、新しく生まれたらそのまま初回のバトルの準備に進み、もう図鑑にいた時はそのことと戦う操作を出す。
+  /// 画面を閉じた後に届いた時は、表示を変えず、新しく生まれた時に `monster_generated` を送るだけにする
+  /// (判定基準の生成数を、画面を閉じたかどうかで落とさないため。issue #475)。
   Future<void> _handleResult({required GenerationResult result}) async {
+    // 同じ写真の別の要求の結果を使い回した時は、送った要求 ID と違う ID が返る (functions/src/generation/pipeline.ts)。
+    // その時と同じ被写体 (duplicate) の時は、新しく生まれず図鑑にいるモンスターを開く
+    final isNewlyBorn =
+        result.status == GenerationStatus.saved &&
+        result.requestID == _requestID;
     if (!mounted) {
+      if (isNewlyBorn) {
+        await _logMonsterGenerated();
+      }
       return;
     }
     setState(() => _result = result);
@@ -880,23 +890,12 @@ class _GenerationScreenState extends State<GenerationScreen> {
     }
     switch (result.status) {
       case GenerationStatus.saved || GenerationStatus.duplicate:
-        // 同じ写真の別の要求の結果を使い回した時は、送った要求 ID と違う ID が返る (functions/src/generation/pipeline.ts)。
-        // その時と同じ被写体 (duplicate) の時は、新しく生まれず図鑑にいるモンスターを開く
-        final isNewlyBorn =
-            result.status == GenerationStatus.saved &&
-            result.requestID == _requestID;
         final monster = await widget.dexStore.waitForMonster(
           monsterID: result.monsterID!,
           timeout: _monsterArrivalTimeout,
         );
         if (isNewlyBorn) {
-          await widget.monsterGenerator
-              .logEvent(
-                event: AnalyticsEvent.monsterGenerated,
-                parameters: {'source': widget.photoSource.name},
-              )
-              // 計測の失敗は生まれた画面の表示に影響させない
-              .catchError((Object _) {});
+          await _logMonsterGenerated();
         }
         if (!mounted) {
           return;
@@ -945,6 +944,15 @@ class _GenerationScreenState extends State<GenerationScreen> {
         setState(() => _phase = _GenerationPhase.notGenerated);
     }
   }
+
+  /// 判定基準の生成数のイベント `monster_generated` を、写真の出どころを付けて送る。計測の失敗は投げない
+  /// (生まれた画面の表示に影響させないため)。
+  Future<void> _logMonsterGenerated() => widget.monsterGenerator
+      .logEvent(
+        event: AnalyticsEvent.monsterGenerated,
+        parameters: {'source': widget.photoSource.name},
+      )
+      .catchError((Object _) {});
 
   @override
   Widget build(BuildContext context) => PopScope<ResultScreenAction>(

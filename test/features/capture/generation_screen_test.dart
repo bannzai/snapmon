@@ -1237,6 +1237,69 @@ void main() {
       });
     }
 
+    /// 生成の画面を開き、結果が届く前に確認を出して「閉じる」を選び、前の画面に戻ったところで止める。
+    Future<void> closeBeforeReply({
+      required WidgetTester tester,
+      required Completer<GenerationResult> reply,
+    }) async {
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: generatorWaitingForReply(reply: reply),
+      );
+      await tapClose(tester: tester);
+      expectCloseConfirmation();
+      await tester.tap(find.byKey(const Key('close-confirmation-close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GenerationScreen), findsNothing);
+    }
+
+    testWidgets('閉じた後に自分の要求で新しく生まれた時は、表示を変えずに生成完了のイベントを 1 回送る (issue #475)', (
+      tester,
+    ) async {
+      final reply = Completer<GenerationResult>();
+      await closeBeforeReply(tester: tester, reply: reply);
+      expect(calls.loggedEvents, isEmpty);
+
+      reply.complete(savedM1Result(personDetected: true));
+      await tester.pumpAndSettle();
+      expect(calls.loggedEvents, hasLength(1));
+      expect(calls.loggedEvents.single.event, AnalyticsEvent.monsterGenerated);
+      expect(calls.loggedEvents.single.parameters, {'source': 'album'});
+      expect(find.text('開く'), findsOneWidget);
+      expect(find.text('あたらしい なかま'), findsNothing);
+      expect(find.text('人が写っています'), findsNothing);
+    });
+
+    for (final (situation, resultRequestID, status) in [
+      ('同じ被写体 (duplicate) だった', 'request-1', GenerationStatus.duplicate),
+      ('同じ写真の別の要求の結果を使い回した', 'earlier-request', GenerationStatus.saved),
+    ]) {
+      testWidgets('閉じた後に届いた結果が$situation時は、生成完了のイベントを送らない', (tester) async {
+        final reply = Completer<GenerationResult>();
+        await closeBeforeReply(tester: tester, reply: reply);
+
+        dexStore.applyServerSnapshot(
+          monsters: [generatedWaxMonster(monsterID: 'm1')],
+          partyMonsterIDs: null,
+          definitions: definitionsWithWax(base: sampleData.definitions),
+        );
+        reply.complete(
+          GenerationResult(
+            requestID: resultRequestID,
+            status: status,
+            monsterID: 'm1',
+            rejectionReason: null,
+            personDetected: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(calls.loggedEvents, isEmpty);
+        expect(find.text('開く'), findsOneWidget);
+      });
+    }
+
     testWidgets('確認の外を押した時と、確認を戻る操作で閉じた時は、待つ方として画面に残る', (tester) async {
       final closedActions = await pumpGenerationScreen(
         tester: tester,
