@@ -905,6 +905,50 @@ void main() {
     expect(calls.fetchedRequestIDs, hasLength(1));
   });
 
+  testWidgets(
+    '読み直しの応答を待っている間に閉じ、その応答で新しく生まれていた時は生成完了のイベントを 1 回送る (issue #475)',
+    (tester) async {
+      final fetchReply = Completer<GenerationResult>();
+      await pumpGenerationScreen(
+        tester: tester,
+        startsFirstBattle: false,
+        settlesAfterOpening: false,
+        generator: fakeMonsterGenerator(
+          calls: calls,
+          albumPhoto: null,
+          uploadError: null,
+          requestGeneration: pendingGeneration,
+          fetchGeneration: ({required requestID}) => fetchReply.future,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 6));
+      expect(calls.fetchedRequestIDs, hasLength(1));
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('close-confirmation-close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GenerationScreen), findsNothing);
+      expect(calls.loggedEvents, isEmpty);
+
+      fetchReply.complete(
+        const GenerationResult(
+          requestID: 'request-1',
+          status: GenerationStatus.saved,
+          monsterID: 'm1',
+          rejectionReason: null,
+          personDetected: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(calls.loggedEvents, hasLength(1));
+      expect(calls.loggedEvents.single.event, AnalyticsEvent.monsterGenerated);
+      expect(find.text('開く'), findsOneWidget);
+      expect(find.text('あたらしい なかま'), findsNothing);
+    },
+  );
+
   testWidgets('使い回した別の要求が判定待ちの時は、使い回し先の要求 ID で読み直す', (tester) async {
     // 開く時の pumpAndSettle が、読み直しで生まれた後の画面まで進める
     await pumpGenerationScreen(

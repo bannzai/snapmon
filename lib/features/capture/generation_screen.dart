@@ -850,12 +850,13 @@ class _GenerationScreenState extends State<GenerationScreen> {
       final polledResult = await widget.monsterGenerator.fetchGeneration(
         requestID: _result?.requestID ?? _requestID,
       );
-      if (!mounted) {
-        return;
-      }
+      // 取り直しの最中に閉じても、届いた終了状態は _handleResult に渡す (閉じた後に生まれた分を数えるため。issue #475)
       if (polledResult.status != GenerationStatus.processing &&
           polledResult.status != GenerationStatus.pendingJudge) {
         await _handleResult(result: polledResult);
+        return;
+      }
+      if (!mounted) {
         return;
       }
       setState(() => _result = polledResult);
