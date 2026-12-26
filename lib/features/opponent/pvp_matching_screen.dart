@@ -8,11 +8,7 @@ import '../../theme/snapmon_text_styles.dart';
 import 'pvp_battle_client.dart';
 import 'pvp_match_search.dart';
 
-/// 相手を探し始めてから「CPU と対戦をする」を出すまでの時間。issue #420 で owner が決めた値 (issue #386 の 1 分は、待つ画面に「やめる」しか出ない時間が長かった)。
-const Duration pvpMatchingCpuOfferDelay = Duration(seconds: 30);
-
-/// 相手を探し続ける時間の上限。「CPU と対戦をする」を出した後も探し続け ([pvpMatchingCpuOfferDelay] の後に来た相手とも対戦できるように)、
-/// 画面を開いたまま離れた端末が Functions を呼び続けないよう、出してから 4 分 30 秒で探すのをやめる。
+/// 相手を探し続ける時間の上限。画面を開いたまま離れた端末が Functions を呼び続けないよう、探し始めてからこの時間で探すのをやめる。
 const Duration pvpMatchingSearchLimit = Duration(minutes: 5);
 
 /// 人との対戦の待つ画面を閉じた時の結果。「やめる」で閉じた時は結果を返さない (null)。
@@ -22,9 +18,8 @@ typedef PvpMatchingResult = ({
 });
 
 /// 人との対戦の待つ画面。開いている間、同じ時に相手を探している他の利用者を探す ([PvpMatchSearch])。
-/// 組み合わされたら対戦の ID を返して閉じる。「やめる」でいつでも探すのをやめられ、[pvpMatchingCpuOfferDelay] 組み合わされなければ
-/// 「CPU と対戦をする」を出す (出した後も [pvpMatchingSearchLimit] まで探し続ける)。探せなかった時はエラーをそのまま出し、
-/// 「CPU と対戦をする」をすぐに出す。相手の絵・名前は出さない (出すのは通報・ブロックのできるバトルの画面だけにする)。
+/// 組み合わされたら対戦の ID を返して閉じる。「やめる」と「CPU と対戦をする」を開いた時から出し、どちらかを押すまで
+/// [pvpMatchingSearchLimit] を上限に探し続ける。探せなかった時はエラーをそのまま出す。相手の絵・名前は出さない (出すのは通報・ブロックのできるバトルの画面だけにする)。
 class PvpMatchingScreen extends StatefulWidget {
   /// [battleClient] で、対戦の計算の版 [rulesVersion] ([pvpMatchRulesVersion]) の相手を探す待つ画面を作る。
   const PvpMatchingScreen({
@@ -43,7 +38,7 @@ class PvpMatchingScreen extends StatefulWidget {
   State<PvpMatchingScreen> createState() => _PvpMatchingScreenState();
 }
 
-/// [PvpMatchingScreen] の状態。探す操作と、「CPU と対戦をする」を出すまで・探すのをやめるまでのタイマーを持つ。
+/// [PvpMatchingScreen] の状態。探す操作と、探すのをやめるまでのタイマーを持つ。
 class _PvpMatchingScreenState extends State<PvpMatchingScreen> {
   /// この画面の探す操作。
   late final PvpMatchSearch _search = PvpMatchSearch(
@@ -51,14 +46,8 @@ class _PvpMatchingScreenState extends State<PvpMatchingScreen> {
     rulesVersion: widget.rulesVersion,
   );
 
-  /// [pvpMatchingCpuOfferDelay] の後に「CPU と対戦をする」を出すタイマー。
-  late final Timer _cpuOfferTimer;
-
   /// [pvpMatchingSearchLimit] の後に探すのをやめるタイマー。
   late final Timer _searchLimitTimer;
-
-  /// 「CPU と対戦をする」を出しているか。
-  bool _offersCpuBattle = false;
 
   /// 探すのをやめたか ([pvpMatchingSearchLimit] を過ぎた・探せなかった)。やめた後は探している表示を出さない。
   bool _hasStoppedSearching = false;
@@ -74,10 +63,6 @@ class _PvpMatchingScreenState extends State<PvpMatchingScreen> {
     super.initState();
     _search.start();
     unawaited(_closeWhenMatched());
-    _cpuOfferTimer = Timer(
-      pvpMatchingCpuOfferDelay,
-      () => setState(() => _offersCpuBattle = true),
-    );
     // 結果は _closeWhenMatched が受け取るため、ここでは捨てる
     _searchLimitTimer = Timer(
       pvpMatchingSearchLimit,
@@ -87,7 +72,6 @@ class _PvpMatchingScreenState extends State<PvpMatchingScreen> {
 
   @override
   void dispose() {
-    _cpuOfferTimer.cancel();
     _searchLimitTimer.cancel();
     // 結果は _closeWhenMatched が受け取る。画面が閉じた後の失敗は出す先が無いため捨てる
     _search.stop().ignore();
@@ -95,7 +79,7 @@ class _PvpMatchingScreenState extends State<PvpMatchingScreen> {
   }
 
   /// 探す操作の結果を待ち、組み合わされたら対戦の ID を返して画面を閉じる。
-  /// 組み合わされないまま探すのをやめた時 ([pvpMatchingSearchLimit]) と探せなかった時は、画面に残って「CPU と対戦をする」を出す。
+  /// 組み合わされないまま探すのをやめた時 ([pvpMatchingSearchLimit]) と探せなかった時は、画面に残って結果を出す。
   Future<void> _closeWhenMatched() async {
     Object? searchError;
     String? battleID;
@@ -113,7 +97,6 @@ class _PvpMatchingScreenState extends State<PvpMatchingScreen> {
     }
     setState(() {
       _hasStoppedSearching = true;
-      _offersCpuBattle = true;
       _searchError = searchError;
     });
   }
@@ -178,17 +161,15 @@ class _PvpMatchingScreenState extends State<PvpMatchingScreen> {
                   style: SnapmonTextStyles.body,
                 ),
                 const SizedBox(height: 32),
-                if (_offersCpuBattle) ...[
-                  FilledButton.icon(
-                    key: const Key('pvp-matching-cpu-battle'),
-                    onPressed: _isLeaving
-                        ? null
-                        : () => _leave(startsCpuBattle: true),
-                    icon: const Icon(Icons.smart_toy_outlined),
-                    label: Text(context.l10n.opponentCpuBattle),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                FilledButton.icon(
+                  key: const Key('pvp-matching-cpu-battle'),
+                  onPressed: _isLeaving
+                      ? null
+                      : () => _leave(startsCpuBattle: true),
+                  icon: const Icon(Icons.smart_toy_outlined),
+                  label: Text(context.l10n.opponentCpuBattle),
+                ),
+                const SizedBox(height: 12),
                 OutlinedButton(
                   key: const Key('pvp-matching-cancel'),
                   onPressed: _isLeaving
