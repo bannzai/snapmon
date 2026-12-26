@@ -24,7 +24,7 @@ import '../../pvp_battle_fixture.dart';
 import '../../pvp_client_fixture.dart';
 import '../../sample_data_fixture.dart';
 
-// 対戦のシーンの「対戦をする」から始める人との対戦 (issue #386)。待つ画面 (やめる・30 秒後の「CPU と対戦をする」)、
+// 対戦のシーンの「対戦をする」から始める人との対戦 (issue #386)。待つ画面 (「やめる」・「CPU と対戦をする」)、
 // 組み合わされた後のバトルの画面 (相手の行動を待つ・通報・ブロック・時間切れ・勝敗なし)、「もう一回対戦する」を確かめる。
 void main() {
   final sampleData = loadSampleDataFixture();
@@ -194,7 +194,7 @@ void main() {
 
   group('待つ画面', () {
     testWidgets(
-      '「対戦をする」は待つ画面を開いて、対戦の計算の版を付けて相手を探し、30 秒の前は「CPU と対戦をする」を出さず、30 秒で出して探し続ける',
+      '「対戦をする」は待つ画面を開いて、対戦の計算の版を付けて相手を探し、開いた直後から「CPU と対戦をする」と「やめる」を出して探し続ける',
       (tester) async {
         await pumpOpponentScreen(tester: tester, blockUser: () async {});
         await openMatchingScreen(tester: tester);
@@ -208,12 +208,6 @@ void main() {
             searchID: 'search-1',
           ),
         ]);
-        expect(find.byKey(const Key('pvp-matching-cpu-battle')), findsNothing);
-
-        await tester.pump(const Duration(seconds: 29));
-        expect(find.byKey(const Key('pvp-matching-cpu-battle')), findsNothing);
-
-        await tester.pump(const Duration(seconds: 1));
         expect(
           find.descendant(
             of: find.byKey(const Key('pvp-matching-cpu-battle')),
@@ -221,11 +215,10 @@ void main() {
           ),
           findsOneWidget,
         );
-        // ボタンを出した後も探し続ける
-        expect(find.text(l10n.opponentSearching), findsOneWidget);
-        final joinCountAtOffer = server.joinCalls.length;
+        // ボタンを出している間も、次の相手を探す呼び出し (3 秒ごと) が続く
         await tester.pump(const Duration(seconds: 3));
-        expect(server.joinCalls, hasLength(joinCountAtOffer + 1));
+        expect(server.joinCalls, hasLength(2));
+        expect(find.text(l10n.opponentSearching), findsOneWidget);
 
         // 待つ画面を閉じて探すのをやめる (閉じないとテストの終わりにタイマーが残る)
         await tester.tap(find.byKey(const Key('pvp-matching-cancel')));
@@ -234,10 +227,26 @@ void main() {
       },
     );
 
-    testWidgets('待つ画面の「CPU と対戦をする」は、探すのをやめて CPU トレーナーとの対戦に入る', (tester) async {
+    testWidgets('「CPU と対戦をする」が出ている間に相手が見つかると、その人との対戦に入る', (tester) async {
       await pumpOpponentScreen(tester: tester, blockUser: () async {});
       await openMatchingScreen(tester: tester);
-      await tester.pump(const Duration(seconds: 30));
+      expect(find.byKey(const Key('pvp-matching-cpu-battle')), findsOneWidget);
+
+      await matchAndOpenBattle(tester: tester);
+
+      final battleScreen = tester.widget<BattleScreen>(
+        find.byType(BattleScreen),
+      );
+      expect(battleScreen.opponentKind, BattleOpponentKind.pvp);
+      expect(battleScreen.pvpSession!.opponent.uid, 'opponent-uid');
+      expect(server.leaveCalls, isEmpty);
+    });
+
+    testWidgets('開いた直後に「CPU と対戦をする」を押すと、探すのをやめて CPU トレーナーとの対戦に入る', (
+      tester,
+    ) async {
+      await pumpOpponentScreen(tester: tester, blockUser: () async {});
+      await openMatchingScreen(tester: tester);
 
       await tester.tap(find.byKey(const Key('pvp-matching-cpu-battle')));
       await tester.pump();
@@ -283,7 +292,7 @@ void main() {
       expect(server.joinCalls, hasLength(joinCountAtLeave));
     });
 
-    testWidgets('5 分組み合わされなければ探すのをやめ、見つからなかったことと「CPU と対戦をする」を出す', (
+    testWidgets('5 分組み合わされなければ探すのをやめ、見つからなかったことを出して「CPU と対戦をする」を残す', (
       tester,
     ) async {
       await pumpOpponentScreen(tester: tester, blockUser: () async {});
@@ -307,7 +316,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
-    testWidgets('相手を探せなかった時は、エラーをそのまま出して「CPU と対戦をする」をすぐに出す', (tester) async {
+    testWidgets('相手を探せなかった時は、エラーをそのまま出して「CPU と対戦をする」を残す', (tester) async {
       server.joinError = StateError('手持ちを入れてから相手を探してください');
       await pumpOpponentScreen(tester: tester, blockUser: () async {});
       await openMatchingScreen(tester: tester);
