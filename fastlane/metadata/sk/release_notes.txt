@@ -1,1 +1,3 @@
-Aplikácia sa odteraz volá snapmon
+Pri hľadaní súpera teraz môžeš hneď bojovať proti CPU
+Keď zavrieš obrazovku počas vytvárania monštra, môžeš si teraz vybrať, či počkať alebo zavrieť
+Mená a opisy nových monštier sú teraz v angličtine

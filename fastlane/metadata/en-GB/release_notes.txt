@@ -1,1 +1,3 @@
-The app is now called snapmon
+You can now battle the CPU right away while looking for another player
+If you close the screen while a monster is being made, you can now choose to wait or close
+Names and descriptions of new monsters are now written in English

@@ -1,1 +1,3 @@
-Aplikace se nově jmenuje snapmon
+Při hledání soupeře teď můžeš hned bojovat proti CPU
+Když zavřeš obrazovku během vytváření monstra, můžeš si teď vybrat, zda počkat, nebo zavřít
+Jména a popisy nových monster jsou teď v angličtině

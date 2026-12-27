@@ -1,1 +1,3 @@
-Ứng dụng nay có tên là snapmon
+Giờ bạn có thể đấu ngay với CPU trong lúc tìm đối thủ
+Nếu đóng màn hình khi quái vật đang được tạo, giờ bạn có thể chọn chờ hoặc đóng
+Tên và mô tả của quái vật mới giờ được viết bằng tiếng Anh

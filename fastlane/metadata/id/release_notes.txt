@@ -1,1 +1,3 @@
-Nama aplikasi sekarang snapmon
+Kini kamu bisa langsung melawan CPU saat mencari lawan
+Jika menutup layar saat monster sedang dibuat, kini kamu bisa memilih menunggu atau menutup
+Nama dan deskripsi monster baru kini ditulis dalam bahasa Inggris

@@ -1,1 +1,3 @@
-Sovelluksen nimi on nyt snapmon
+Voit nyt taistella heti CPU:ta vastaan, kun etsit vastustajaa
+Jos suljet näytön hirviön luomisen aikana, voit nyt valita, odotatko vai suljetko
+Uusien hirviöiden nimet ja kuvaukset kirjoitetaan nyt englanniksi

@@ -1,1 +1,3 @@
-Aplikacija se zdaj imenuje snapmon
+Med iskanjem nasprotnika se lahko zdaj takoj boriš proti CPU
+Če zapreš zaslon, medtem ko nastaja pošast, lahko zdaj izbereš, ali boš počakal ali zaprl
+Imena in opisi novih pošasti so zdaj v angleščini

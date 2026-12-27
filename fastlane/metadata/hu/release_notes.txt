@@ -1,1 +1,3 @@
-Az alkalmazás neve mostantól snapmon
+Ellenfélkeresés közben mostantól azonnal harcolhatsz a CPU ellen
+Ha egy szörny készítése közben bezárod a képernyőt, mostantól választhatsz, hogy vársz vagy bezárod
+Az új szörnyek neve és leírása mostantól angolul készül

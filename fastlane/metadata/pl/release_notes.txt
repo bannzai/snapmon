@@ -1,1 +1,3 @@
-Aplikacja nazywa się teraz snapmon
+Podczas szukania przeciwnika możesz teraz od razu walczyć z CPU
+Gdy zamykasz ekran w trakcie tworzenia potwora, możesz teraz wybrać, czy poczekać, czy zamknąć
+Nazwy i opisy nowych potworów są teraz po angielsku
