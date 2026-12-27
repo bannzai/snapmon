@@ -1,1 +1,3 @@
-Aplicația se numește acum snapmon
+Acum poți lupta imediat cu CPU în timp ce cauți un adversar
+Dacă închizi ecranul în timp ce se creează un monstru, acum poți alege să aștepți sau să închizi
+Numele și descrierile monștrilor noi sunt acum scrise în engleză

@@ -1,1 +1,3 @@
-L'aplicació ara es diu snapmon
+Ara pots combatre contra la CPU a l'instant mentre busques rival
+Si tanques la pantalla mentre es crea un monstre, ara pots triar entre esperar o tancar
+Els noms i les descripcions dels monstres nous ara s'escriuen en anglès

@@ -1,1 +1,3 @@
-Nama aplikasi kini snapmon
+Kini anda boleh terus melawan CPU semasa mencari lawan
+Jika anda menutup skrin semasa raksasa sedang dibuat, kini anda boleh memilih untuk menunggu atau menutup
+Nama dan penerangan raksasa baharu kini ditulis dalam bahasa Inggeris

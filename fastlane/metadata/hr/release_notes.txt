@@ -1,1 +1,3 @@
-Aplikacija se sada zove snapmon
+Dok tražiš protivnika, sada se odmah možeš boriti protiv CPU-a
+Ako zatvoriš zaslon dok se čudovište stvara, sada možeš odabrati želiš li pričekati ili zatvoriti
+Imena i opisi novih čudovišta sada se pišu na engleskom

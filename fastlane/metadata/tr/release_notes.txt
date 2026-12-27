@@ -1,1 +1,3 @@
-Uygulamanın adı artık snapmon
+Rakip ararken artık hemen CPU ile savaşabilirsin
+Canavar oluşturulurken ekranı kapatırsan artık beklemeyi veya kapatmayı seçebilirsin
+Yeni canavarların adları ve açıklamaları artık İngilizce yazılıyor

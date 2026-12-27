@@ -1,1 +1,3 @@
-Appen heter nå snapmon
+Du kan nå kjempe mot CPU med en gang mens du leter etter en motstander
+Hvis du lukker skjermen mens et monster blir laget, kan du nå velge å vente eller lukke
+Navn og beskrivelser av nye monstre skrives nå på engelsk
